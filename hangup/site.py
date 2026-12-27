@@ -1,6 +1,227 @@
-def build():
+"""Build site/index.html and the README result block from results/, or check they are current."""
+
+import json
+from html import escape
+from pathlib import Path
+from string import Template
+
+from hangup.targets import ALL
+
+MAIN = Path("results/main/summary.json")
+REAL = Path("results/real/summary.json")
+RESTARTS = Path("results/restarts/summary.json")
+PAGE = Path("site/index.html")
+README = Path("README.md")
+START, END = "<!-- results:start -->", "<!-- results:end -->"
+MODE_TITLES = {
+    "non-streaming": "Not streaming",
+    "streaming": "Streaming",
+    "streaming-early": "Streaming, left before the first visible token",
+}
+REPO = "https://github.com/Rhugved-Kale/hangup-bench"
+
+
+def _range(c: dict) -> str:
+    return f"{c['median']:g} ({c['min']:g} to {c['max']:g})"
+
+
+def _facts(s: dict, real: dict) -> dict:
+    env, count = s["env"], s["gateways"]["non-streaming"]
+    wasters = [
+        p
+        for p in s["paths"]
+        if p["kind"] == "gateway"
+        and p["status"] == "scored"
+        and p["modes"]["non-streaming"]["verdict"] == "wastes"
+    ]
+    extra = min(p["modes"]["non-streaming"]["median"] for p in wasters)
+    if any(c["ran_to_end"] != c["n"] for p in wasters for c in [p["modes"]["non-streaming"]]):
+        raise ValueError("the headline says every reply ran to the end, and one did not")
+    stream = s["gateways"]["streaming"]
+    runs = env["runs_per_cell"]
+    confirmed = real["verdict"] == "confirmed"
+    return {
+        "wastes": count["wastes"],
+        "scored": count["scored"],
+        "stream_wastes": stream["wastes"],
+        "extra": f"{extra:g}",
+        "tokens": env["tokens"],
+        "ms": f"{env['interval_s'] * 1000:g}",
+        "after": f"{env['hang_up_window_s'][0]:g}",
+        "after_end": f"{env['hang_up_window_s'][1]:g}",
+        "silent": env["silent_tokens"],
+        "runs": runs,
+        "runs_total": runs * 3,
+        "date": env["date"],
+        "hardware": env["hardware"],
+        "os": env["os"],
+        "docker": env["docker"],
+        "aiohttp": env["packages"]["aiohttp"],
+        "openai": env["packages"]["openai"],
+        "real_wording": "Confirmed on a real engine"
+        if confirmed
+        else "Not confirmed on a real engine",
+    }
+
+
+def _bar(path: dict, mode: str, tokens: int) -> str:
+    c = path["modes"][mode]
+    if not c["n"]:
+        return "<td>failed</td>"
+    width = max(0.0, min(100.0, 100 * c["median"] / tokens))
+    tip = f"The whole reply was written in {c['ran_to_end']} of {c['n']} runs"
+    return (
+        f'<td title="{tip}"><span class="v">{c["median"]:g}</span>'
+        f'<span class="track"><span class="bar" style="width:{width:.1f}%"></span></span>'
+        f'<span class="r">{c["min"]:g} to {c["max"]:g}</span></td>'
+    )
+
+
+def _rows(s: dict, kinds: tuple[str, ...]) -> str:
+    out = []
+    for p in s["paths"]:
+        if p["kind"] not in kinds:
+            continue
+        docs = ALL[p["target"]].docs
+        name = f'<a href="{docs}">{escape(p["label"])}</a>' if docs else escape(p["label"])
+        head = f'<th scope="row">{name} <small>{escape(p["version"])}</small></th>'
+        if p["status"] == "invalid":
+            out.append(f'<tr>{head}<td colspan="3">not measured: {escape(p["reason"])}</td></tr>')
+        else:
+            cells = "".join(_bar(p, m, s["env"]["tokens"]) for m in MODE_TITLES)
+            out.append(f"<tr>{head}{cells}</tr>")
+    return "\n".join(out)
+
+
+def _restart_cell(path: dict | None) -> str:
+    if not path:
+        return "not tested"
+    return f"{path['starts_that_leaked']} of {path['starts']}"
+
+
+def _fix_rows(s: dict, restarts: dict) -> str:
+    by = {p["target"]: p for p in s["paths"]}
+    out = []
+    for p in s["paths"]:
+        if p["kind"] != "fix" or p["status"] != "scored":
+            continue
+        before = by[p["target"].removesuffix("+fix")]["modes"]["non-streaming"]
+        now = p["modes"]["non-streaming"]
+        name = escape(p["label"].split(" with ")[0])
+        out.append(
+            f'<tr><th scope="row">{name}</th><td><code>{escape(p["setting"])}</code></td>'
+            f"<td>{_range(before)}</td><td>{_range(now)}</td>"
+            f"<td>{now['ran_to_end']} of {now['n']}</td>"
+            f"<td>{_restart_cell(restarts['paths'].get(p['target']))}</td></tr>"
+        )
+    return "\n".join(out)
+
+
+def _restart_note(restarts: dict) -> str:
+    """One sentence on the paths that stop by default, and which paths leaked after a restart."""
+    paths = restarts["paths"].values()
+    leaky = [p for p in paths if p["starts_that_leaked"]]
+    clean = [p for p in paths if not p["starts_that_leaked"]]
+    text = f"{next(iter(paths))['starts']} fresh starts each, 6 hang-ups right after every start. "
+    if leaky:
+        parts = (
+            f"{p['label']}: {p['runs_that_leaked']} of {p['runs']} hang-ups ran to the end, "
+            f"in {p['starts_that_leaked']} of {p['starts']} starts"
+            for p in leaky
+        )
+        text += "; ".join(parts) + ". "
+    if clean:
+        text += "Never ran to the end: " + ", ".join(p["label"] for p in clean) + "."
+    return text.strip()
+
+
+def _real_rows(real: dict) -> str:
+    return "\n".join(
+        f'<tr><th scope="row">{escape(p["label"])}</th><td>{p["median_after"]:g} '
+        f"({p['min_after']:g} to {p['max_after']:g})</td><td>{p['median_busy_s']:.2f} s</td></tr>"
+        for p in real["paths"]
+    )
+
+
+def render_page(s: dict, real: dict, restarts: dict) -> str:
+    template = Template((Path(__file__).parent / "page.html").read_text())
+    return template.substitute(
+        _facts(s, real),
+        repo=REPO,
+        rows=_rows(s, ("direct", "relay", "gateway")),
+        fix_rows=_fix_rows(s, restarts),
+        restart_note=_restart_note(restarts),
+        real_rows=_real_rows(real),
+    )
+
+
+def render_readme_block(s: dict, real: dict, restarts: dict) -> str:
+    f = _facts(s, real)
+    lines = [
+        f"**{f['wastes']} of {f['scored']} self-hosted AI gateways let the model keep writing "
+        f"after the caller hung up on a non-streaming request.** All {f['tokens']} tokens were "
+        f"written, a median of {f['extra']} more than with no gateway.",
+        "",
+        f"The caller leaves after {f['after']} to {f['after_end']} seconds. Extra tokens written, "
+        "compared with no gateway: median (min to max).",
+        "",
+        "| Path | Version | " + " | ".join(MODE_TITLES.values()) + " |",
+        "|---|---|---|---|---|",
+    ]
+    for p in s["paths"]:
+        cells = (
+            [_range(p["modes"][m]) if p["modes"][m]["n"] else "failed" for m in MODE_TITLES]
+            if p["status"] == "scored"
+            else [f"not measured: {p['reason']}", "", ""]
+        )
+        lines.append(f"| {p['label']} | {p['version']} | " + " | ".join(cells) + " |")
+    lines += [
+        "",
+        f"{f['runs_total']} runs per cell ({f['runs']} for each of 3 ways to leave), {f['date']}, "
+        f"{f['hardware']}, Docker {f['docker']}. Default settings, except the rows named "
+        '"with ...", which show one setting changed.',
+        "",
+        f"**Right after a restart:** {_restart_note(restarts)}",
+        "",
+        f"**{f['real_wording']}** (llama.cpp, Qwen2.5 0.5B, not streaming). Tokens written after "
+        "the hang-up:",
+        "",
+        "| Path | Median (min to max) | Engine kept busy |",
+        "|---|---|---|",
+    ]
+    lines += [
+        f"| {p['label']} | {p['median_after']:g} ({p['min_after']:g} to {p['max_after']:g}) "
+        f"| {p['median_busy_s']:.2f} s |"
+        for p in real["paths"]
+    ]
+    return "\n".join(lines)
+
+
+def _readme_with(block: str) -> str:
+    text = README.read_text()
+    before, rest = text.split(START)
+    return f"{before}{START}\n{block}\n{END}{rest.split(END)[1]}"
+
+
+def _load() -> tuple[dict, dict, dict]:
+    return tuple(json.loads(f.read_text()) for f in (MAIN, REAL, RESTARTS))
+
+
+def build() -> int:
+    data = _load()
+    PAGE.parent.mkdir(exist_ok=True)
+    PAGE.write_text(render_page(*data))
+    README.write_text(_readme_with(render_readme_block(*data)))
+    print(f"wrote {PAGE} and the result block in {README}")
     return 0
 
 
-def check():
-    return 0
+def check() -> int:
+    data = _load()
+    stale = []
+    if PAGE.read_text() != render_page(*data):
+        stale.append(str(PAGE))
+    if README.read_text() != _readme_with(render_readme_block(*data)):
+        stale.append(str(README))
+    print(f"STALE: {', '.join(stale)}" if stale else "OK: page and README match results/")
+    return 1 if stale else 0

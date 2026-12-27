@@ -1,1 +1,77 @@
 # HangUp
+
+**Press Stop on an AI answer. Does the model actually stop?**
+
+An AI gateway sits between an app and a model. When the caller leaves, the gateway has to pass that on, or the model
+keeps writing an answer nobody will read. It is like a taxi driving on to the airport after you got out. HangUp counts
+the tokens written after the caller has gone.
+
+<!-- results:start -->
+<!-- results:end -->
+
+Open `site/index.html` for the same results with a replay.
+
+## Reproduce the main result
+
+You need [uv](https://docs.astral.sh/uv/) and a running Docker.
+
+```bash
+git clone https://github.com/Rhugved-Kale/hangup-bench.git hangup
+cd hangup
+uv run hangup quick
+```
+
+This compares no gateway, one gateway that wastes tokens and one that stops. It takes about two minutes after the image
+downloads and prints `Main effect reproduced`.
+
+## All commands
+
+| Command | What it does |
+|---|---|
+| `uv run hangup run` | Measures every path and saves raw results. About 40 minutes and 8 GB of images |
+| `uv run hangup run --targets kong,kong+fix --runs 5 --out .work/kong` | Measures only some paths |
+| `uv run hangup verify` | Checks controls, run counts, pinned versions, and rebuilds the summary from raw data |
+| `uv run hangup site` | Rebuilds the page and the tables above. Add `--check` to only compare |
+| `uv run hangup real` | Repeats a subset with llama.cpp. Downloads a 0.5 GB model |
+| `uv run hangup restarts` | Repeats hang-ups right after 20 fresh starts of each path that stops. About 25 minutes |
+| `scripts/verify.sh` | Everything above that needs no long run, plus tests, lint and a clean install |
+
+Port 18180 on your machine must be free. The fake model uses it. Your own gateway can be added as one entry in
+[`hangup/targets.py`](hangup/targets.py).
+
+## How it works
+
+```
+caller (leaves after 1 to 2 s)  ->  gateway in Docker  ->  fake model (counts tokens, stops when disconnected)
+```
+
+- **Extra tokens** = tokens written through the gateway, minus tokens written with no gateway when the caller
+  left at the same moment.
+- The caller leaves in three ways: a closed socket, a client timeout, and a cancelled task.
+- **Controls.** A caller who stays must get the full reply from exactly one model call, or the path is "not measured",
+  never "good". A plain TCP relay in Docker must add nothing, or Docker would be to blame.
+- Raw data for every run is in [`results/`](results). Method choices, and the arguments against them, are in
+  [DECISIONS.md](DECISIONS.md).
+
+## Limits
+
+- It shows what happens *if* a caller leaves, not how often that happens.
+- The waste is simply the rest of the reply. Longer replies waste more.
+- It matters for engines that stop when the connection closes. Some hosted providers bill the full reply anyway.
+- One version of each gateway, minimal configuration, one chat route. This is not a ranking of overall quality.
+- Finishing the reply can be deliberate, for example to log usage or fill a cache.
+
+## Earlier work
+
+People reported parts of this first: LiteLLM [#37140](https://github.com/BerriAI/litellm/issues/37140) and
+[#58558](https://github.com/BerriAI/litellm/issues/58558), Portkey streaming
+[#1988](https://github.com/Portkey-AI/gateway/issues/1988), New API with a proposed fix in
+[#3469](https://github.com/QuantumNous/new-api/pull/3469), and APISIX streaming, fixed in
+[#13254](https://github.com/apache/apisix/pull/13254).
+[Sorami](https://sorami.com.au/research/llm-tokens-after-cancel/) measured *streaming* cancels through LiteLLM and
+Bifrost on real vLLM and SGLang. HangUp adds the same test across many gateways, including non-streaming requests.
+
+The repository is named after an earlier idea that was dropped when published work already covered it. See decision 1 in
+[DECISIONS.md](DECISIONS.md).
+
+MIT license.

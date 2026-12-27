@@ -15,7 +15,7 @@ from statistics import median
 import aiohttp
 
 from hangup.client import EXITS, Endpoint, ask, hang_up
-from hangup.runner import MODEL_PORT, Invalid, docker, environment, running
+from hangup.runner import MODEL_PORT, Invalid, docker, environment, leave_after, running
 from hangup.targets import ALL
 
 OUT = Path("results/real")
@@ -27,8 +27,8 @@ MODEL_URL = (
 PATHS = ("direct", "relay", "litellm", "litellm+fix", "kong", "portkey", "agentgateway")
 REPS = 5
 MAX_TOKENS = 600
-AFTER_S = 1.0
 PROMPT = "Count from 1 to 1000, one number per line, without stopping."
+FIXED = ("--ignore-eos", "--temp", "0")  # every reply runs to MAX_TOKENS
 NAME = "hangup-llama"
 BASE = f"http://127.0.0.1:{MODEL_PORT}"
 
@@ -67,7 +67,7 @@ async def _measure(name: str, http) -> dict:
     async with running(target, OUT / ".work") as ep:
         ep = Endpoint(ep.base_url, ep.model, ep.api_key, ep.headers, MAX_TOKENS)
         rows = []
-        for exit in ("stay", *(e for e in EXITS for _ in range(REPS))):
+        for exit, rep in (("stay", 0), *((e, i) for e in EXITS for i in range(REPS))):
             before, left = await _slot(http), asyncio.Event()
             watch = asyncio.create_task(_watch(http, before, left))
             began = time.monotonic()
@@ -75,7 +75,7 @@ async def _measure(name: str, http) -> dict:
                 await ask(ep, PROMPT, False)
                 out_error, left_at = None, time.monotonic()
             else:
-                out = await hang_up(ep, PROMPT, False, exit, AFTER_S)
+                out = await hang_up(ep, PROMPT, False, exit, leave_after(rep, REPS))
                 out_error, left_at = out.error, out.left_at or time.monotonic()
             left.set()
             seen = await watch
@@ -99,7 +99,7 @@ async def _run(model_file: Path) -> list[dict]:
     subprocess.run(["docker", "rm", "-f", NAME], capture_output=True)
     cmd = ["run", "-d", "--name", NAME, "-p", f"127.0.0.1:{MODEL_PORT}:8080"]
     cmd += ["-v", f"{model_file.resolve()}:/m.gguf", IMAGE, "-m", "/m.gguf", "--host", "0.0.0.0"]
-    docker(*cmd, "--port", "8080", "-np", "1", "-c", "2048", "-t", "4", "--slots")
+    docker(*cmd, "--port", "8080", "-np", "1", "-c", "2048", "-t", "4", "--slots", *FIXED)
     try:
         async with aiohttp.ClientSession() as http:
             for _ in range(120):
@@ -137,11 +137,15 @@ def summarise(raw: dict) -> dict:
     by = {p["target"]: p for p in paths}
     # Confirmed only if every default waster runs far past the hang-up and every stopper does not.
     big = MAX_TOKENS // 4
+    complete = all(p["n"] == REPS * len(EXITS) for p in paths)
     wastes = all(by[t]["min_after"] >= big for t in ("litellm", "kong", "portkey"))
     stops = all(
         by[t]["max_after"] < big for t in ("direct", "relay", "litellm+fix", "agentgateway")
     )
-    return {"verdict": "confirmed" if wastes and stops else "not confirmed", "paths": paths}
+    return {
+        "verdict": "confirmed" if complete and wastes and stops else "not confirmed",
+        "paths": paths,
+    }
 
 
 def run() -> int:
@@ -163,8 +167,9 @@ def run() -> int:
         "engine_image": docker("image", "inspect", "-f", "{{index .RepoDigests 0}}", IMAGE),
         "model": MODEL_URL,
         "max_tokens": MAX_TOKENS,
-        "hang_up_after_s": AFTER_S,
+        "hang_up_window_s": env["hang_up_window_s"],
         "prompt": PROMPT,
+        "engine_flags": list(FIXED),
         "paths": paths,
     }
     (OUT / "raw.json").write_text(json.dumps(raw, indent=1) + "\n")

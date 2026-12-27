@@ -1,4 +1,4 @@
-"""Command line: hangup run | quick | verify | site | kill-test | real"""
+"""Command line: hangup run | quick | verify | site | kill-test | real | restarts"""
 
 import argparse
 import asyncio
@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from hangup import real, site
+from hangup import real, restarts, site
 from hangup.runner import MODES, run_all
 from hangup.stats import dump, load, summarise
 from hangup.targets import ALL, DIRECT, GATEWAYS, RELAY
@@ -18,7 +18,7 @@ QUICK = ("direct", "portkey", "agentgateway")  # one that wastes, one that stops
 
 
 def table(summary: dict) -> str:
-    modes = list(summary["direct_tokens"])
+    modes = summary["modes"]
     lines = [f"{'extra tokens, median (min to max)':36}" + "".join(f"{m:>24}" for m in modes)]
     for p in summary["paths"]:
         cells = [p["reason"][:60]] if p["status"] == "invalid" else []
@@ -92,6 +92,10 @@ def cmd_real(args) -> int:
     return real.check() if args.check else real.run()
 
 
+def cmd_restarts(args) -> int:
+    return restarts.check() if args.check else restarts.run()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="hangup", description=__doc__)
     sub = parser.add_subparsers(required=True)
@@ -114,6 +118,7 @@ def main() -> None:
         ("kill-test", cmd_kill_test, "is the effect real and unpublished?"),
         ("site", cmd_site, "build the results page and README tables"),
         ("real", cmd_real, "repeat a subset against a real llama.cpp server"),
+        ("restarts", cmd_restarts, "measure paths that stop across many fresh starts"),
     ):
         add(name, fn, text).add_argument("--check", action="store_true", help="only check files")
     args = parser.parse_args()

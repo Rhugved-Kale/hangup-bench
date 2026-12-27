@@ -10,6 +10,7 @@ import subprocess
 import sys
 import time
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
@@ -21,7 +22,9 @@ from hangup.model import INTERVAL_S, TOKENS, FakeModel, prompt
 from hangup.targets import Target
 
 MODEL_PORT = 18180
-HANG_UP_AFTER_S = 1.0
+# Callers leave at evenly spread moments in this window. Some servers look for a dead caller on a
+# timer, and one fixed moment can line up with that timer and look perfect by luck.
+HANG_UP_WINDOW_S = (1.0, 2.0)
 SILENT = 40  # tokens the "before first token" mode hides, so the caller leaves seeing nothing
 MODES = {  # name -> (stream, silent tokens)
     "non-streaming": (False, 0),
@@ -95,6 +98,7 @@ async def _set_up(target: Target, urls: dict[int, str], container: str) -> str:
 
 
 async def _wait_ready(ep: Endpoint, container: str) -> None:
+    ep = replace(ep, max_tokens=1)  # the fake model reads the limit from the prompt instead
     deadline = time.monotonic() + READY_TIMEOUT_S
     while True:
         _check_alive(container)
@@ -139,11 +143,18 @@ async def _settle(model: FakeModel, run: str, quiet_s: float = 1.0) -> None:
         await asyncio.sleep(0.05)
 
 
-async def one_run(model: FakeModel, ep: Endpoint, name: str, mode: str, exit: str, rep: int):
+def leave_after(rep: int, runs: int) -> float:
+    first, last = HANG_UP_WINDOW_S
+    return round(first + (last - first) * rep / runs, 4)
+
+
+async def one_run(
+    model: FakeModel, ep: Endpoint, name: str, mode: str, exit: str, rep: int, after: float
+) -> dict:
     stream, silent = MODES[mode]
     run = f"{name}-{mode}-{exit}-{rep}"
     began = time.monotonic()
-    out = await hang_up(ep, prompt(run, silent), stream, exit, HANG_UP_AFTER_S)
+    out = await hang_up(ep, prompt(run, silent), stream, exit, after)
     await _settle(model, run)
     calls = model.calls.pop(run, [])
     left = out.left_at
@@ -151,6 +162,7 @@ async def one_run(model: FakeModel, ep: Endpoint, name: str, mode: str, exit: st
         "mode": mode,
         "exit": exit,
         "rep": rep,
+        "after_s": after,
         "left_s": round(left - began, 4) if left else None,
         "error": out.error,
         "tokens": sum(len(c.token_times) for c in calls),
@@ -181,7 +193,8 @@ async def measure(model: FakeModel, target: Target, modes, runs: int, work: Path
     try:
         async with running(target, work) as ep:
             controls = {}
-            for key, stream in (("non-streaming", False), ("streaming", True)):
+            for stream in sorted({MODES[m][0] for m in modes}):
+                key = "streaming" if stream else "non-streaming"
                 controls[key] = await control(model, ep, target.name, stream)
             gate = asyncio.Semaphore(CONCURRENCY)
             rng = random.Random(target.name)
@@ -189,7 +202,9 @@ async def measure(model: FakeModel, target: Target, modes, runs: int, work: Path
             async def job(mode, exit, rep, delay):
                 async with gate:
                     await asyncio.sleep(delay)  # spread starts over one token interval
-                    return await one_run(model, ep, target.name, mode, exit, rep)
+                    return await one_run(
+                        model, ep, target.name, mode, exit, rep, leave_after(rep, runs)
+                    )
 
             cases = [(m, e, r) for r in range(runs) for m in modes for e in EXITS]
             jobs = [job(*c, rng.random() * INTERVAL_S) for c in cases]
@@ -216,7 +231,7 @@ def environment(runs: int) -> dict:
         "packages": {p: version(p) for p in ("aiohttp", "openai")},
         "tokens": TOKENS,
         "interval_s": INTERVAL_S,
-        "hang_up_after_s": HANG_UP_AFTER_S,
+        "hang_up_window_s": HANG_UP_WINDOW_S,
         "silent_tokens": SILENT,
         "runs_per_cell": runs,
         "concurrency": CONCURRENCY,

@@ -17,7 +17,7 @@ def problems(folder: Path, min_gateways: int = 5, min_runs: int = 30) -> list[st
     summary = summarise(env, records)
     if not summary_file.exists() or summary_file.read_text() != dump(summary):
         bad.append("summary.json does not match the raw runs")
-    modes = list(summary["direct_tokens"])
+    modes = summary["modes"]
     for r in records:
         name = r["target"]
         if r["status"] == "invalid":
@@ -51,6 +51,8 @@ def _record_problems(r: dict, runs: int, modes: list[str]) -> list[str]:
             if cells[m, e] != runs:
                 bad.append(f"{m}/{e} has {cells[m, e]} good runs, expected {runs}")
     for x in r["runs"]:
+        if x["error"] is None and abs(x["left_s"] - x["after_s"]) > 0.1:
+            bad.append(f"caller left late in {x['mode']}/{x['exit']}/{x['rep']}: {x['left_s']} s")
         if x["tokens"] != sum(c["tokens"] for c in x["calls"]):
             bad.append(f"token count mismatch in {x['mode']}/{x['exit']}/{x['rep']}")
         if x["error"] is None and not x["calls"]:
