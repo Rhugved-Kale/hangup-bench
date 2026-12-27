@@ -1,0 +1,35 @@
+{
+  "idea": "HangUp: tokens written after the caller hangs up, per self-hosted gateway",
+  "rule": "stop if a published comparison already covers 5 or more gateways for non-streaming hang-ups",
+  "checked": "2026-12-27",
+  "sources": [
+    {
+      "url": "https://sorami.com.au/research/llm-tokens-after-cancel/",
+      "published": "2026-10-20",
+      "gateways": ["LiteLLM 1.105.1", "Bifrost 2.3.0"],
+      "gateways_non_streaming": [],
+      "note": "Real vLLM and SGLang. Streaming requests only."
+    },
+    {
+      "url": "https://github.com/BerriAI/litellm/issues/37140",
+      "published": "2026-08-17",
+      "gateways": ["LiteLLM"],
+      "gateways_non_streaming": ["LiteLLM"],
+      "note": "Bug report."
+    },
+    {
+      "url": "https://github.com/BerriAI/litellm/issues/58558",
+      "published": "2026-12-14",
+      "gateways": ["LiteLLM"],
+      "gateways_non_streaming": ["LiteLLM"],
+      "note": "Bug report with cause: cancel_on_disconnect is off by default."
+    },
+    {
+      "url": "https://github.com/Portkey-AI/gateway/issues/1988",
+      "published": "2026-12-27",
+      "gateways": ["Portkey"],
+      "gateways_non_streaming": [],
+      "note": "Bug report for streaming."
+    }
+  ]
+}

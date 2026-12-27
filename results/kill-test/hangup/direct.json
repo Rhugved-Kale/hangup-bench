@@ -1,0 +1,10 @@
+{"target":"direct","label":"No gateway","kind":"direct","version":"","image":"","docs":"","setting":"","status":"scored","controls":{"non-streaming":{"received":100,"written":100,"calls":1},"streaming":{"received":100,"written":100,"calls":1}},"runs":[
+{"mode":"non-streaming","exit":"close","rep":0,"left_s":1.0052,"error":null,"tokens":19,"tokens_after":0,"calls":[{"stream":false,"started_s":0.0067,"ended_s":1.0072,"tokens":19,"aborted":true}]},
+{"mode":"non-streaming","exit":"timeout","rep":0,"left_s":1.0187,"error":null,"tokens":20,"tokens_after":0,"calls":[{"stream":false,"started_s":0.0175,"ended_s":1.0678,"tokens":20,"aborted":true}]},
+{"mode":"non-streaming","exit":"cancel","rep":0,"left_s":1.0019,"error":null,"tokens":19,"tokens_after":0,"calls":[{"stream":false,"started_s":0.0077,"ended_s":1.0081,"tokens":19,"aborted":true}]},
+{"mode":"non-streaming","exit":"close","rep":1,"left_s":1.0132,"error":null,"tokens":20,"tokens_after":1,"calls":[{"stream":false,"started_s":0.0119,"ended_s":1.0638,"tokens":20,"aborted":true}]},
+{"mode":"non-streaming","exit":"timeout","rep":1,"left_s":1.0145,"error":null,"tokens":20,"tokens_after":0,"calls":[{"stream":false,"started_s":0.0127,"ended_s":1.0638,"tokens":20,"aborted":true}]},
+{"mode":"non-streaming","exit":"cancel","rep":1,"left_s":1.003,"error":null,"tokens":19,"tokens_after":0,"calls":[{"stream":false,"started_s":0.0109,"ended_s":1.0116,"tokens":19,"aborted":true}]},
+{"mode":"non-streaming","exit":"close","rep":2,"left_s":1.0088,"error":null,"tokens":19,"tokens_after":0,"calls":[{"stream":false,"started_s":0.0093,"ended_s":1.0094,"tokens":19,"aborted":true}]},
+{"mode":"non-streaming","exit":"timeout","rep":2,"left_s":1.0146,"error":null,"tokens":20,"tokens_after":0,"calls":[{"stream":false,"started_s":0.0138,"ended_s":1.0647,"tokens":20,"aborted":true}]},
+{"mode":"non-streaming","exit":"cancel","rep":2,"left_s":1.0022,"error":null,"tokens":19,"tokens_after":0,"calls":[{"stream":false,"started_s":0.0206,"ended_s":1.022,"tokens":19,"aborted":true}]}]}

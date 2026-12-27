@@ -1,0 +1,425 @@
+{
+  "env": {
+    "date": "2026-12-27",
+    "hardware": "Apple M3, 8 cores",
+    "os": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.12.14",
+    "docker": "29.10.2",
+    "packages": {
+      "aiohttp": "3.14.5",
+      "openai": "3.76.1"
+    },
+    "tokens": 100,
+    "interval_s": 0.05,
+    "hang_up_after_s": 1.0,
+    "silent_tokens": 40,
+    "runs_per_cell": 3,
+    "concurrency": 10
+  },
+  "direct_tokens": {
+    "non-streaming": {
+      "cancel": 19,
+      "close": 19,
+      "timeout": 20
+    }
+  },
+  "gateways": {
+    "non-streaming": {
+      "wastes": 5,
+      "sometimes": 0,
+      "scored": 8
+    }
+  },
+  "paths": [
+    {
+      "target": "direct",
+      "label": "No gateway",
+      "kind": "direct",
+      "version": "",
+      "status": "scored",
+      "setting": "",
+      "modes": {
+        "non-streaming": {
+          "n": 9,
+          "median": 0,
+          "min": 0,
+          "max": 1,
+          "wasted_runs": 0,
+          "failed": 0,
+          "by_exit": {
+            "cancel": {
+              "n": 3,
+              "median": 0,
+              "min": 0,
+              "max": 0
+            },
+            "close": {
+              "n": 3,
+              "median": 0,
+              "min": 0,
+              "max": 1
+            },
+            "timeout": {
+              "n": 3,
+              "median": 0,
+              "min": 0,
+              "max": 0
+            }
+          },
+          "verdict": "stops"
+        }
+      }
+    },
+    {
+      "target": "relay",
+      "label": "Plain TCP relay (control)",
+      "kind": "relay",
+      "version": "socat 1.8.0.3",
+      "status": "scored",
+      "setting": "",
+      "modes": {
+        "non-streaming": {
+          "n": 9,
+          "median": 0,
+          "min": 0,
+          "max": 1,
+          "wasted_runs": 0,
+          "failed": 0,
+          "by_exit": {
+            "cancel": {
+              "n": 3,
+              "median": 0,
+              "min": 0,
+              "max": 0
+            },
+            "close": {
+              "n": 3,
+              "median": 1,
+              "min": 1,
+              "max": 1
+            },
+            "timeout": {
+              "n": 3,
+              "median": 0,
+              "min": 0,
+              "max": 0
+            }
+          },
+          "verdict": "stops"
+        }
+      }
+    },
+    {
+      "target": "litellm",
+      "label": "LiteLLM",
+      "kind": "gateway",
+      "version": "1.115.1",
+      "status": "scored",
+      "setting": "",
+      "modes": {
+        "non-streaming": {
+          "n": 9,
+          "median": 81,
+          "min": 80,
+          "max": 81,
+          "wasted_runs": 9,
+          "failed": 0,
+          "by_exit": {
+            "cancel": {
+              "n": 3,
+              "median": 81,
+              "min": 81,
+              "max": 81
+            },
+            "close": {
+              "n": 3,
+              "median": 81,
+              "min": 81,
+              "max": 81
+            },
+            "timeout": {
+              "n": 3,
+              "median": 80,
+              "min": 80,
+              "max": 80
+            }
+          },
+          "verdict": "wastes"
+        }
+      }
+    },
+    {
+      "target": "new-api",
+      "label": "New API",
+      "kind": "gateway",
+      "version": "1.0.0-rc.53",
+      "status": "scored",
+      "setting": "",
+      "modes": {
+        "non-streaming": {
+          "n": 9,
+          "median": 81,
+          "min": 80,
+          "max": 81,
+          "wasted_runs": 9,
+          "failed": 0,
+          "by_exit": {
+            "cancel": {
+              "n": 3,
+              "median": 81,
+              "min": 81,
+              "max": 81
+            },
+            "close": {
+              "n": 3,
+              "median": 81,
+              "min": 81,
+              "max": 81
+            },
+            "timeout": {
+              "n": 3,
+              "median": 80,
+              "min": 80,
+              "max": 80
+            }
+          },
+          "verdict": "wastes"
+        }
+      }
+    },
+    {
+      "target": "kong",
+      "label": "Kong (ai-proxy)",
+      "kind": "gateway",
+      "version": "3.9.5",
+      "status": "scored",
+      "setting": "",
+      "modes": {
+        "non-streaming": {
+          "n": 9,
+          "median": 81,
+          "min": 80,
+          "max": 81,
+          "wasted_runs": 9,
+          "failed": 0,
+          "by_exit": {
+            "cancel": {
+              "n": 3,
+              "median": 81,
+              "min": 81,
+              "max": 81
+            },
+            "close": {
+              "n": 3,
+              "median": 81,
+              "min": 81,
+              "max": 81
+            },
+            "timeout": {
+              "n": 3,
+              "median": 80,
+              "min": 80,
+              "max": 80
+            }
+          },
+          "verdict": "wastes"
+        }
+      }
+    },
+    {
+      "target": "apisix",
+      "label": "APISIX (ai-proxy)",
+      "kind": "gateway",
+      "version": "3.21.0",
+      "status": "scored",
+      "setting": "",
+      "modes": {
+        "non-streaming": {
+          "n": 9,
+          "median": 81,
+          "min": 80,
+          "max": 81,
+          "wasted_runs": 9,
+          "failed": 0,
+          "by_exit": {
+            "cancel": {
+              "n": 3,
+              "median": 81,
+              "min": 81,
+              "max": 81
+            },
+            "close": {
+              "n": 3,
+              "median": 81,
+              "min": 81,
+              "max": 81
+            },
+            "timeout": {
+              "n": 3,
+              "median": 80,
+              "min": 80,
+              "max": 80
+            }
+          },
+          "verdict": "wastes"
+        }
+      }
+    },
+    {
+      "target": "portkey",
+      "label": "Portkey",
+      "kind": "gateway",
+      "version": "1.15.2",
+      "status": "scored",
+      "setting": "",
+      "modes": {
+        "non-streaming": {
+          "n": 9,
+          "median": 81,
+          "min": 80,
+          "max": 81,
+          "wasted_runs": 9,
+          "failed": 0,
+          "by_exit": {
+            "cancel": {
+              "n": 3,
+              "median": 81,
+              "min": 81,
+              "max": 81
+            },
+            "close": {
+              "n": 3,
+              "median": 81,
+              "min": 81,
+              "max": 81
+            },
+            "timeout": {
+              "n": 3,
+              "median": 80,
+              "min": 80,
+              "max": 80
+            }
+          },
+          "verdict": "wastes"
+        }
+      }
+    },
+    {
+      "target": "bifrost",
+      "label": "Bifrost",
+      "kind": "gateway",
+      "version": "2.9.2",
+      "status": "scored",
+      "setting": "",
+      "modes": {
+        "non-streaming": {
+          "n": 9,
+          "median": 0,
+          "min": -1,
+          "max": 1,
+          "wasted_runs": 0,
+          "failed": 0,
+          "by_exit": {
+            "cancel": {
+              "n": 3,
+              "median": 0,
+              "min": 0,
+              "max": 1
+            },
+            "close": {
+              "n": 3,
+              "median": 0,
+              "min": 0,
+              "max": 0
+            },
+            "timeout": {
+              "n": 3,
+              "median": -1,
+              "min": -1,
+              "max": -1
+            }
+          },
+          "verdict": "stops"
+        }
+      }
+    },
+    {
+      "target": "higress",
+      "label": "Higress",
+      "kind": "gateway",
+      "version": "2.2.8",
+      "status": "scored",
+      "setting": "",
+      "modes": {
+        "non-streaming": {
+          "n": 9,
+          "median": 0,
+          "min": -1,
+          "max": 0,
+          "wasted_runs": 0,
+          "failed": 0,
+          "by_exit": {
+            "cancel": {
+              "n": 3,
+              "median": 0,
+              "min": -1,
+              "max": 0
+            },
+            "close": {
+              "n": 3,
+              "median": 0,
+              "min": 0,
+              "max": 0
+            },
+            "timeout": {
+              "n": 3,
+              "median": -1,
+              "min": -1,
+              "max": -1
+            }
+          },
+          "verdict": "stops"
+        }
+      }
+    },
+    {
+      "target": "agentgateway",
+      "label": "agentgateway",
+      "kind": "gateway",
+      "version": "1.8.1",
+      "status": "scored",
+      "setting": "",
+      "modes": {
+        "non-streaming": {
+          "n": 9,
+          "median": 0,
+          "min": -1,
+          "max": 1,
+          "wasted_runs": 0,
+          "failed": 0,
+          "by_exit": {
+            "cancel": {
+              "n": 3,
+              "median": 0,
+              "min": 0,
+              "max": 0
+            },
+            "close": {
+              "n": 3,
+              "median": 1,
+              "min": 0,
+              "max": 1
+            },
+            "timeout": {
+              "n": 3,
+              "median": -1,
+              "min": -1,
+              "max": 0
+            }
+          },
+          "verdict": "stops"
+        }
+      }
+    }
+  ]
+}

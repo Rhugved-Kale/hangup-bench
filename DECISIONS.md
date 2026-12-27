@@ -31,3 +31,15 @@ The closest measurement found is [Sorami, Oct 2026](https://sorami.com.au/resear
 **Options.** (a) Everything on the host: four gateways have no simple macOS binary. (b) Everything inside one Docker network: harder to run and debug. (c) Gateways in Docker, the rest on the host.
 
 **Choice: c**, plus a control. Docker's port forwarding could hide or delay a hang-up, so a plain TCP relay (`socat`) runs in Docker as its own path. If the relay added tokens, Docker would be to blame and the results would be invalid.
+
+## 5. Kill test for HangUp: continue
+3 runs per exit, non-streaming: 5 of 8 gateways wrote about 81 tokens nobody would read (LiteLLM, New API, Kong, APISIX, Portkey). Bifrost, Higress and agentgateway stopped. The rule needed 2 of 5. Raw data in `results/kill-test/hangup/`; prior art in `results/kill-test/hangup-prior-art.json`. Recheck with `uv run hangup kill-test --check`.
+
+## 6. What counts as "wastes" (fixed before the 30-run measurement)
+A path *wastes* in a mode if its median is 10 or more extra tokens (half a second of writing). It *sometimes* wastes if only its maximum is. Timing noise is 1 to 2 tokens. The median and the full range are always shown, so a reader can apply another threshold.
+
+## 7. A third mode: streaming, leaving before the first visible token
+**Why.** Users often press Stop while nothing has appeared yet. A gateway that only notices a dead caller when it next writes will not notice then. The fake model writes 40 hidden tokens first, like a model that is thinking.
+
+## 8. Settings tested as fixes
+Tested only where a setting was found: LiteLLM `cancel_on_disconnect` (documented for this purpose), and nginx's `lua_check_client_abort` on Kong and APISIX (generic nginx directive, added through each project's documented injection mechanism, not a setting either project recommends for this). No setting was found for New API or Portkey.

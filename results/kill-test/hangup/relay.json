@@ -1,0 +1,10 @@
+{"target":"relay","label":"Plain TCP relay (control)","kind":"relay","version":"socat 1.8.0.3","image":"alpine/socat:1.8.0.3@sha256:beb4a68d9e4fe6b0f21ea774a0fde6c31f580dde6368939ed70100c5385b015e","docs":"","setting":"","status":"scored","controls":{"non-streaming":{"received":100,"written":100,"calls":1},"streaming":{"received":100,"written":100,"calls":1}},"runs":[
+{"mode":"non-streaming","exit":"close","rep":0,"left_s":1.0071,"error":null,"tokens":20,"tokens_after":1,"calls":[{"stream":false,"started_s":0.0072,"ended_s":1.0573,"tokens":20,"aborted":true}]},
+{"mode":"non-streaming","exit":"timeout","rep":0,"left_s":1.025,"error":null,"tokens":20,"tokens_after":1,"calls":[{"stream":false,"started_s":0.024,"ended_s":1.0746,"tokens":20,"aborted":true}]},
+{"mode":"non-streaming","exit":"cancel","rep":0,"left_s":1.0034,"error":null,"tokens":19,"tokens_after":0,"calls":[{"stream":false,"started_s":0.0154,"ended_s":1.0156,"tokens":19,"aborted":true}]},
+{"mode":"non-streaming","exit":"close","rep":1,"left_s":1.0024,"error":null,"tokens":20,"tokens_after":1,"calls":[{"stream":false,"started_s":0.0032,"ended_s":1.055,"tokens":20,"aborted":true}]},
+{"mode":"non-streaming","exit":"timeout","rep":1,"left_s":1.0219,"error":null,"tokens":20,"tokens_after":1,"calls":[{"stream":false,"started_s":0.0238,"ended_s":1.0744,"tokens":20,"aborted":true}]},
+{"mode":"non-streaming","exit":"cancel","rep":1,"left_s":1.001,"error":null,"tokens":19,"tokens_after":0,"calls":[{"stream":false,"started_s":0.005,"ended_s":1.0055,"tokens":19,"aborted":true}]},
+{"mode":"non-streaming","exit":"close","rep":2,"left_s":1.0065,"error":null,"tokens":20,"tokens_after":1,"calls":[{"stream":false,"started_s":0.0089,"ended_s":1.0595,"tokens":20,"aborted":true}]},
+{"mode":"non-streaming","exit":"timeout","rep":2,"left_s":1.0228,"error":null,"tokens":20,"tokens_after":1,"calls":[{"stream":false,"started_s":0.0216,"ended_s":1.0717,"tokens":20,"aborted":true}]},
+{"mode":"non-streaming","exit":"cancel","rep":2,"left_s":1.0015,"error":null,"tokens":19,"tokens_after":0,"calls":[{"stream":false,"started_s":0.0065,"ended_s":1.0067,"tokens":19,"aborted":true}]}]}
