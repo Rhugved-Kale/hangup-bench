@@ -142,3 +142,6 @@ A second independent recomputation from the raw files matched every published nu
 **Changed.** The claims that non-streaming tests and LiteLLM's setting are new were wrong and are gone. What remains new, as far as the searches show: 15 more gateways, the nginx setting on Kong and APISIX, leaving before the first visible token, cold starts, and one *non-streaming* comparison of several gateways on a real engine (llama.cpp). Real engines were used before: Sorami compared LiteLLM and Bifrost on vLLM and SGLang, streaming only, and [#56017](https://github.com/BerriAI/litellm/issues/56017) measured LiteLLM alone with vLLM, both ways.
 
 **What would change it.** A decision that 15 more gateways and the extra tests are not enough to justify a second project. Contributing them to the other project would then be the better use.
+
+## 18. Named HangUp Bench
+**Options.** `hangup`, which another project already uses for the same question, or a name of its own. **Choice.** The repository and package are `hangup-bench`; the command stays `hangup`, because it is short. **What would change it.** If both tools need to be installed side by side, the command should be renamed too.

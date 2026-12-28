@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HangUp: does your AI gateway tell the model you left?</title>
+<title>HangUp Bench: does your AI gateway tell the model you left?</title>
 <meta name="description" content="Tokens written after the caller hangs up, measured on $scored self-hosted AI gateways.">
 <style>
 :root { --plane:#f9f9f9; --surface:#fff; --ink:#191919; --ink2:#666; --line:#e7e7e7; --base:#c2c2c2; --mark:#257de0; }
@@ -130,14 +130,14 @@ unless
 <a href="https://newruntime.com/tested/llm-gateway-failures-2026-12/">New Runtime</a> tested a streaming hang-up on
 LiteLLM, Bifrost, Portkey and agentgateway, and <a href="https://sorami.com.au/research/llm-tokens-after-cancel/">Sorami</a>
 measured streaming cancels through LiteLLM and Bifrost on real vLLM and SGLang. </p>
-<p><a href="https://github.com/openbenchwork/hangup">openbenchwork/hangup</a>, an unrelated project with the same name, was
+<p><a href="https://github.com/openbenchwork/hangup">openbenchwork/hangup</a>, an unrelated project with a similar name, was
 published a few hours before this work began. It asks the same question for LiteLLM, MLflow, Portkey, Bifrost, Envoy, nginx and
 Traefik, streaming and not. Where the two overlap they agree. What this project adds: 15 more gateways, the nginx
 setting on Kong and APISIX, leaving before the first visible token, cold starts, and one non-streaming
 comparison of several gateways on llama.cpp.</p>
 
 <h2>Reproduce it</h2>
-<pre>git clone $repo hangup && cd hangup
+<pre>git clone $repo && cd hangup-bench
 uv run hangup quick     # two small gateways, about two minutes
 uv run hangup run       # everything, about 90 minutes</pre>
 <p class="sub">Needs <a href="https://docs.astral.sh/uv/">uv</a> and Docker. <a href="$repo">Code and raw data</a>.</p>

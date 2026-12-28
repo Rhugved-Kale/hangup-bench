@@ -1,5 +1,5 @@
 [project]
-name = "hangup"
+name = "hangup-bench"
 version = "0.1.0"
 description = "Count the tokens a model keeps writing after the caller hangs up, through self-hosted AI gateways."
 readme = "README.md"

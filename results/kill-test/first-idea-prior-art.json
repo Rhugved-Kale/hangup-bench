@@ -1,5 +1,5 @@
 {
-  "idea": "First idea: map which agent frameworks run a tool call that was cut off",
+  "idea": "Map which agent frameworks run a tool call that was cut off",
   "rule": "switch if a published comparison covering 6 or more frameworks already exists",
   "checked": "2026-12-27",
   "found": {

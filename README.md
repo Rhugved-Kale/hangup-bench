@@ -1,4 +1,4 @@
-# HangUp
+# HangUp Bench
 
 **When a caller gives up on an AI answer, does the model stop writing?**
 
@@ -62,19 +62,17 @@ Five projects with over 5,000 stars were left out because they need an external 
 | 9router | 454 (417 to 508) |
 <!-- results:end -->
 
-Open `site/index.html` for the same results with a replay.
+The [results page](https://rhugved-kale.github.io/hangup-bench/) shows the same results with a replay.
 
 ## Reproduce the main result
 
 You need [uv](https://docs.astral.sh/uv/) and a running Docker (Docker Desktop, or Docker Engine on Linux).
 
 ```bash
-git clone https://github.com/Rhugved-Kale/hangup-bench.git hangup
-cd hangup
+git clone https://github.com/Rhugved-Kale/hangup-bench.git
+cd hangup-bench
 uv run hangup quick
 ```
-
-While this repository is private, cloning needs a GitHub account that has been given access to it.
 
 This compares no gateway, one gateway that wastes tokens and one that stops. It takes about two minutes after the image
 downloads and prints `Main effect reproduced`.
@@ -130,7 +128,7 @@ People reported parts of this first: LiteLLM [#37140](https://github.com/BerriAI
 [#8809](https://github.com/QuantumNous/new-api/pull/8809), 9router
 [#5188](https://github.com/decolua/9router/issues/5188), and APISIX streaming, fixed in
 [#13254](https://github.com/apache/apisix/pull/13254).
-[openbenchwork/hangup](https://github.com/openbenchwork/hangup), an unrelated project with the same name, was published
+[openbenchwork/hangup](https://github.com/openbenchwork/hangup), an unrelated project with a similar name, was published
 a few hours before this work began. It asks the same question with the same kind of fake model, for
 LiteLLM, MLflow, Portkey, Bifrost, Envoy, nginx and Traefik, streaming and not, and shows LiteLLM's setting working. Where
 the two overlap (LiteLLM, Portkey, Bifrost) they agree. It also tests chains of proxies and a second request format,
@@ -142,8 +140,5 @@ Bifrost, Portkey and agentgateway, and [Sorami](https://sorami.com.au/research/l
 project adds: 15 more gateways, the nginx setting on Kong and APISIX, leaving before the first visible token, cold
 starts, and one non-streaming comparison of several gateways on llama.cpp. Whether that justifies a second project is a
 close call: see decision 17 in [DECISIONS.md](DECISIONS.md).
-
-The repository is named after an earlier idea that was dropped when published work already covered it. See decision 1 in
-[DECISIONS.md](DECISIONS.md).
 
 MIT license.
