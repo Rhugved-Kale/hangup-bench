@@ -21,7 +21,7 @@ Closest published measurements found:
 - [New Runtime, 22 Dec 2026](https://newruntime.com/tested/llm-gateway-failures-2026-12/): LiteLLM, Bifrost, Portkey and agentgateway, fake provider, one *streaming* hang-up case, 3 runs. A later review found this one; the first search missed it.
 - [Sorami, 20 Oct 2026](https://sorami.com.au/research/llm-tokens-after-cancel/): LiteLLM and Bifrost, real vLLM and SGLang, *streaming* only.
 
-Neither tests non-streaming requests, so the rule (stop if a published non-streaming comparison covers 5 or more gateways) is not met. Both serve as cross-checks for the streaming numbers here. New here: non-streaming requests, leaving before the first visible token, more gateways, settings that fix it, and behaviour after a restart.
+Neither tests non-streaming requests, so the rule (stop if a published non-streaming comparison covers 5 or more gateways) is not met. Both serve as cross-checks for the streaming numbers here. New here: non-streaming requests, leaving before the first visible token, more gateways, settings that help, and behaviour after a restart.
 
 ## 3. Which gateways
 **Rule, fixed before measuring:** open source, primarily an API or AI gateway, 5,000+ GitHub stars, stable release in the last 12 months, not archived, runs on a laptop from a public image without an account.
@@ -32,14 +32,13 @@ Neither tests non-streaming requests, so the rule (stop if a published non-strea
 
 | Project | Reason |
 |---|---|
-| Manifest LLM Gateway, Sub2API, Claude Relay Service, Tyk | Need an external database or Redis. Not in the original rule; added afterwards to limit the work |
+| Manifest LLM Gateway, Sub2API, Claude Relay Service, Tyk, CoAI | Need an external database or Redis. Not in the original rule; added afterwards to limit the work |
 | kgateway | Needs Kubernetes |
 | MCP Context Forge | Primarily a gateway for tools (MCP) |
 | Traefik, MLflow | An LLM gateway is not the main product |
 | One API | Last stable release in Feb 2025 |
 | TensorZero | Archived |
 | OpenCodex, Experiential | No public image found under the project's name |
-| CoAI | Needs MySQL and Redis |
 | Grok2API | Only for Grok |
 | Helicone | Last release in Aug 2025. Its separate AI gateway has under 5,000 stars |
 | Agent Router (Envoy), any-llm, LLM Gateway, GoModel, Olla | Under 5,000 stars |
@@ -118,3 +117,12 @@ The reviewer re-ran everything and got the same non-streaming result (6 of the 1
 **What would change it.** If agentgateway showed extra tokens again, the first result would be the gateway's own.
 
 One of 20 cold starts of Claude Code Router also failed, because Docker had not listed its port yet. The runner now waits for the port, and all 20 starts were measured again.
+
+## 16. Corrections after the final review
+A second independent recomputation from the raw files matched every published number. These points were corrected or are stated here.
+
+- **Selection.** The page said the rule was fixed in advance. One condition (no external database or Redis) was added later and leaves out five projects. If all five were tested, the count could be anywhere from 7 to 12 of 23. The page and README now say so.
+- **Non-default conditions.** Bifrost ran with `enforce_auth_on_inference: false`, because its key check needs a separate setup step. FreeLLMAPI ran with a higher request limit. Both are now named next to the results.
+- **Real engine.** It ran four times. Attempt 1 is in decision 10. Attempts 2 and 3 were replaced because paths were added or 9router changed version; all three later runs say "confirmed". All are in `results/real/`. The column "engine kept busy" was removed: its median for one path moved between 4.9 and 7.5 s from run to run. The raw values stay in the files. The test covers 4 of the 7 gateways that never stop.
+- **Cold starts.** All 20 starts of a path use the same shuffled order of requests. Versions and image digests were added to those files afterwards, from the pinned list that was used to run them.
+- **Trials without saved raw data:** the minus 22 of OmniRoute (decision 12), the range that revealed Bifrost's timer (decision 11), and the six extra Kong starts (decision 9). They led to better methods, and no published number depends on them.

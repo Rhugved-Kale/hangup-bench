@@ -20,6 +20,9 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["hangup"]
 
+[tool.hatch.build.targets.sdist]
+only-include = ["hangup", "tests", "README.md", "LICENSE"]
+
 [tool.ruff]
 line-length = 100
 

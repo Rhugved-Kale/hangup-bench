@@ -15,7 +15,11 @@ step "tests"
 uv run --locked pytest -q
 
 step "clean install from a built wheel"
-uv build -q --wheel -o "$tmp/dist"
+uv build -q -o "$tmp/dist"
+if tar tzf "$tmp"/dist/*.tar.gz | sed 's|^[^/]*/||' |
+  grep -vE '^(hangup/|tests/|README.md$|LICENSE$|pyproject.toml$|PKG-INFO$|\.gitignore$)'; then
+  echo "unexpected files in the source package" && exit 1
+fi
 uv venv -q --python 3.12 "$tmp/venv"
 uv pip install -q --python "$tmp/venv/bin/python" "$tmp"/dist/*.whl
 "$tmp/venv/bin/hangup" --help >/dev/null

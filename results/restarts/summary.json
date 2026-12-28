@@ -24,6 +24,8 @@
     "bifrost": {
       "target": "bifrost",
       "label": "Bifrost",
+      "version": "2.9.2",
+      "image": "maximhq/bifrost:v2.9.2@sha256:1d0a243bf1d1c3e52c4673e0b8a0fca937774c3172e46023d1b5865cde76352e",
       "starts": 20,
       "starts_that_ran_on": 0,
       "runs": 120,
@@ -32,6 +34,8 @@
     "higress": {
       "target": "higress",
       "label": "Higress",
+      "version": "2.2.8",
+      "image": "higress-registry.cn-hangzhou.cr.aliyuncs.com/higress/all-in-one:2.2.8@sha256:dee41e6f63958b6754565a80aa0e98ef2544bf14eff0491249a936315229bd4f",
       "starts": 20,
       "starts_that_ran_on": 0,
       "runs": 120,
@@ -40,6 +44,8 @@
     "agentgateway": {
       "target": "agentgateway",
       "label": "agentgateway",
+      "version": "1.8.1",
+      "image": "ghcr.io/agentgateway/agentgateway:v1.8.1@sha256:d6298255637ec9712b02287d7eb097dc419dd2093b0946567714b51838b9b695",
       "starts": 20,
       "starts_that_ran_on": 0,
       "runs": 120,
@@ -48,6 +54,8 @@
     "omniroute": {
       "target": "omniroute",
       "label": "OmniRoute",
+      "version": "3.8.56",
+      "image": "cheaperinference/omniroute:3.8.56@sha256:8ec985a2da33731839d8c19810cc19736aee9907ef3869800e167918c090aded",
       "starts": 20,
       "starts_that_ran_on": 0,
       "runs": 120,
@@ -56,6 +64,8 @@
     "freellmapi": {
       "target": "freellmapi",
       "label": "FreeLLMAPI",
+      "version": "0.16.88",
+      "image": "ghcr.io/tashfeenahmed/freellmapi:v0.16.88@sha256:3a5c67d3bc8f1857b3995ed7de79d49ce6302c29e9394f82db5e96e84939f805",
       "starts": 20,
       "starts_that_ran_on": 0,
       "runs": 120,
@@ -64,6 +74,8 @@
     "cliproxyapi": {
       "target": "cliproxyapi",
       "label": "CLIProxyAPI",
+      "version": "8.1.39",
+      "image": "eceasy/cli-proxy-api:v8.1.39@sha256:bef084e426506b68c83b295e4973d368768173a20d14b8a7b8e2339d1cc6d93a",
       "starts": 20,
       "starts_that_ran_on": 0,
       "runs": 120,
@@ -72,6 +84,8 @@
     "magpie": {
       "target": "magpie",
       "label": "magpie",
+      "version": "0.1.7899",
+      "image": "ghcr.io/yetone/magpie:0.1.7899@sha256:348678d1241252f8e5aceb435c78fb75faf15a430f518c56c4ecca971866ecb0",
       "starts": 20,
       "starts_that_ran_on": 0,
       "runs": 120,
@@ -80,6 +94,8 @@
     "claude-code-router": {
       "target": "claude-code-router",
       "label": "Claude Code Router",
+      "version": "3.1.6",
+      "image": "musistudio/claude-code-router:3.1.6@sha256:ad2a28ae7f7bd4533f24152b95c3afaea3c2a134598edad52a9df786a7e9b67c",
       "starts": 20,
       "starts_that_ran_on": 0,
       "runs": 120,
@@ -88,6 +104,8 @@
     "gpt-load": {
       "target": "gpt-load",
       "label": "GPT-Load",
+      "version": "2.0.0-rc.72",
+      "image": "ghcr.io/tbphp/gpt-load:2.0.0-rc.72@sha256:0816b7998e31e0da72098cb6aa7ca6c1cf15339f5a7bad8c740c3cc4bd302f72",
       "starts": 20,
       "starts_that_ran_on": 0,
       "runs": 120,
@@ -96,6 +114,8 @@
     "plano": {
       "target": "plano",
       "label": "Plano",
+      "version": "0.4.40",
+      "image": "katanemo/plano:0.4.40@sha256:789a769902402664c3a851827b9c58d018a54dfc6ff476103b302e5adaaf5bc9",
       "starts": 20,
       "starts_that_ran_on": 0,
       "runs": 120,
@@ -104,6 +124,8 @@
     "axonhub": {
       "target": "axonhub",
       "label": "AxonHub",
+      "version": "1.0.0-rc.6",
+      "image": "looplj/axonhub:v1.0.0-rc.6@sha256:07820cfb3e1dcdc48d4018d18049c64a50985d9d10548cfd3a735e27f13ed996",
       "starts": 20,
       "starts_that_ran_on": 0,
       "runs": 120,
@@ -112,6 +134,8 @@
     "litellm+fix": {
       "target": "litellm+fix",
       "label": "LiteLLM with cancel_on_disconnect",
+      "version": "1.115.1",
+      "image": "ghcr.io/berriai/litellm:v1.115.1@sha256:77a5829661ef3bcf03ba661ce9e59668ceaab6e1d1dc6dc52b14811209c43110",
       "starts": 20,
       "starts_that_ran_on": 0,
       "runs": 120,
@@ -120,6 +144,8 @@
     "kong+fix": {
       "target": "kong+fix",
       "label": "Kong with lua_check_client_abort",
+      "version": "3.9.5",
+      "image": "kong:3.9.5@sha256:f39e2df1b00f104c8c430f423e6753b669a901da7bb420803524dafdf6594683",
       "starts": 20,
       "starts_that_ran_on": 16,
       "runs": 120,
@@ -128,6 +154,8 @@
     "apisix+fix": {
       "target": "apisix+fix",
       "label": "APISIX with lua_check_client_abort",
+      "version": "3.21.0",
+      "image": "apache/apisix:3.21.0-debian@sha256:1741a8e1186e5c39ea10e6b4fb3e682534d1705efb8328195de5b41ad0657380",
       "starts": 20,
       "starts_that_ran_on": 0,
       "runs": 120,

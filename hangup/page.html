@@ -44,10 +44,11 @@ li { max-width:44rem; margin:.3rem 0; }
 </head>
 <body>
 <main>
-<h1>$wastes of $scored self-hosted AI gateways let the model keep writing after you hang up</h1>
-<p>You press Stop. Your app closes the connection. With no gateway, the model stops. Through $wastes of the
+<h1>On non-streaming requests, $wastes of $scored self-hosted AI gateways let the model keep writing after you hang up</h1>
+<p>A caller gives up and closes the connection. With no gateway, the model stops. Through $wastes of the
 $scored gateways tested, a non-streaming request ran to the end every time: all $tokens tokens, a median of at least
-<strong>$extra</strong> of them after the caller had gone. Nobody reads them, but the model's hardware still did the work.</p>
+<strong>$extra</strong> of them after the caller had gone. Nobody reads them, but the model's hardware still did the work.
+When streaming, only $wastes_streaming of $scored never stopped.</p>
 
 <div class="card" aria-label="Replay of the measurement">
   <div class="lane"><span>No gateway</span><span class="track"><span class="bar" id="b0"></span></span><output id="n0"></output></div>
@@ -58,7 +59,8 @@ $scored gateways tested, a non-streaming request ran to the end every time: all 
 
 <h2>Extra tokens written after the caller left</h2>
 <p class="sub">Median, then the verdict and the full range. $runs_total runs per cell over $starts container starts. The
-bar shows the median out of $tokens tokens. Default settings.</p>
+bar shows the median out of $tokens tokens. Minimal configuration with
+default settings, except that FreeLLMAPI's request limit was raised and Bifrost's key check was off.</p>
 <div class="card"><table>
 <thead><tr><th>Path</th><th>Not streaming</th><th>Streaming</th><th>Streaming, left while the model was still thinking</th></tr></thead>
 <tbody>
@@ -78,9 +80,10 @@ $fix_rows
 
 <h2>$real_wording</h2>
 <p>The same non-streaming hang-up with llama.cpp's server running Qwen2.5 0.5B in place of the fake model. The engine's
-own counter gives the tokens.</p>
+own counter gives the tokens. It covers 4 of the $wastes gateways that never stop. llama.cpp looks for a closed connection
+about once a second, so it writes some tokens after a hang-up even with no gateway.</p>
 <div class="card"><table>
-<thead><tr><th>Path</th><th>Tokens after the hang-up, median (range)</th><th>Engine kept busy</th></tr></thead>
+<thead><tr><th>Path</th><th>Tokens after the hang-up, median (range)</th></tr></thead>
 <tbody>
 $real_rows
 </tbody></table></div>
@@ -99,7 +102,8 @@ notices when it next writes will "stop late" there, and how late depends on how 
 <li>Each start is warmed up with $warm requests. The order of runs is shuffled. OmniRoute queues requests, so it is
 measured one request at a time.</li>
 <li>Controls: a caller who stays gets all $tokens tokens on every path, and a plain TCP relay in Docker adds none, so Docker is not the cause.</li>
-<li>Gateways were chosen by a rule fixed in advance: open source, mainly a gateway, 5,000+ GitHub stars, stable release in the last 12 months, runs locally with no account.</li>
+<li>Gateways were chosen by a rule: open source, mainly a gateway, 5,000+ GitHub stars, stable release in the last 12 months, runs locally with no account.
+One condition was added later: no external database or Redis. It leaves out five projects, so this is $wastes of the $scored measured, not a share of all gateways.</li>
 <li>Measured on $date. $hardware, $os, Docker $docker, aiohttp $aiohttp, openai $openai.</li>
 </ul>
 
@@ -125,7 +129,7 @@ unless
 <a href="https://newruntime.com/tested/llm-gateway-failures-2026-12/">New Runtime</a> tested a streaming hang-up on
 LiteLLM, Bifrost, Portkey and agentgateway, and <a href="https://sorami.com.au/research/llm-tokens-after-cancel/">Sorami</a>
 measured streaming cancels through LiteLLM and Bifrost on real vLLM and SGLang. New here: non-streaming requests,
-leaving before the first visible token, $scored gateways, the settings that fix it, and behaviour after a restart.</p>
+leaving before the first visible token, $scored gateways, settings that help, and behaviour after a restart.</p>
 
 <h2>Reproduce it</h2>
 <pre>git clone $repo hangup && cd hangup

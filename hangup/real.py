@@ -137,10 +137,9 @@ def summarise(raw: dict) -> dict:
                 "label": p["label"],
                 "n": len(left),
                 "full_reply": next(r["tokens"] for r in p["runs"] if r["exit"] == "stay"),
-                "median_after": median(after),
-                "min_after": min(after),
-                "max_after": max(after),
-                "median_busy_s": median(r["busy_after_s"] for r in left),
+                "median_after": median(after) if after else 0,
+                "min_after": min(after, default=0),
+                "max_after": max(after, default=0),
             }
         )
     by = {p["target"]: p for p in paths}
@@ -183,7 +182,7 @@ def run() -> int:
     summary = summarise(raw)
     (OUT / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))
-    return 0
+    return 0 if summary["verdict"] == "confirmed" else 1
 
 
 def check() -> int:
@@ -193,7 +192,8 @@ def check() -> int:
     page = Path("site/index.html").read_text()
     confirmed = summary["verdict"] == "confirmed"
     wording = "Confirmed on a real engine" if confirmed else "Not confirmed on a real engine"
-    ok = summary == saved and wording in page
+    current = all(p["version"] == ALL[p["target"]].version for p in raw["paths"])
+    ok = summary == saved and wording in page and current
     print(
         f"real engine: {summary['verdict']}; page wording {'matches' if ok else 'does NOT match'}"
     )

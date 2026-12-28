@@ -9,7 +9,7 @@ import json
 import shutil
 from pathlib import Path
 
-from hangup.runner import docker, environment, fake_model, measure, write_record
+from hangup.runner import Invalid, docker, environment, fake_model, measure, write_record
 from hangup.stats import ran_to_end
 from hangup.targets import ALL
 
@@ -42,7 +42,8 @@ async def _run(names) -> None:
                 work = OUT / ".work"
                 r = await measure(model, ALL[name], ["non-streaming"], RUNS, work, warm=False)
                 starts.append({k: r[k] for k in ("status", "reason", "runs") if k in r})
-            record = {"target": name, "label": ALL[name].label, "starts": starts}
+            fields = {k: getattr(ALL[name], k) for k in ("label", "version", "image")}
+            record = {"target": name, **fields, "starts": starts}
             write_record(OUT / f"{name}.json", record)
             print(ALL[name].label, _summary(record), flush=True)
 
@@ -53,6 +54,8 @@ def _summary(record: dict) -> dict:
     return {
         "target": record["target"],
         "label": record["label"],
+        "version": record["version"],
+        "image": record["image"],
         "starts": len(good),
         "starts_that_ran_on": sum(any(x) for x in ends),
         "runs": sum(len(x) for x in ends),
@@ -66,6 +69,8 @@ def summarise() -> dict:
 
 
 def run(names=PATHS) -> int:
+    if unknown := set(names) - set(ALL):
+        raise Invalid(f"unknown targets: {', '.join(sorted(unknown))}")
     docker("version")
     OUT.mkdir(parents=True, exist_ok=True)
     asyncio.run(_run(names))
@@ -79,6 +84,7 @@ def run(names=PATHS) -> int:
 def check() -> int:
     s = summarise()
     bad = [n for n, p in s["paths"].items() if (p["starts"], p["runs"]) != (STARTS, 6 * STARTS)]
+    bad += [f"{n}: image changed" for n, p in s["paths"].items() if p["image"] != ALL[n].image]
     if json.loads((OUT / "summary.json").read_text()) != s:
         bad.append("summary.json is stale")
     print(f"FAIL restarts: {bad}" if bad else f"OK restarts: {STARTS} cold starts per path")

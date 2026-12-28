@@ -55,10 +55,10 @@ def docker(*args: str) -> str:
 def model_host() -> str:
     """The host address that containers reach as host.docker.internal.
 
-    Docker Desktop forwards that name to loopback. On Linux it is the bridge address, which other
-    machines cannot reach, so the fake model is never exposed to the network.
+    Docker Desktop, on any system, forwards that name to loopback. Docker Engine on Linux uses the
+    bridge address, which other machines cannot reach. The fake model is never on the network.
     """
-    if sys.platform == "darwin":
+    if docker("info", "-f", "{{.OperatingSystem}}") == "Docker Desktop":
         return "127.0.0.1"
     return docker("network", "inspect", "bridge", "-f", "{{(index .IPAM.Config 0).Gateway}}")
 
@@ -331,7 +331,7 @@ async def fake_model():
     try:
         await model.start(model_host(), MODEL_PORT)
     except OSError as e:
-        raise Invalid(f"port {MODEL_PORT} is in use: {e}") from e
+        raise Invalid(f"cannot listen on {model_host()}:{MODEL_PORT}: {e}") from e
     try:
         yield model
     finally:

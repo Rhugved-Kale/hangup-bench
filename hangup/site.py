@@ -40,6 +40,7 @@ def _facts(s: dict, real: dict) -> dict:
     first, last = env["hang_up_window_s"]
     return {
         "wastes": count["never stops"],
+        "wastes_streaming": s["gateways"]["streaming"]["never stops"],
         "scored": count["scored"],
         "extra": f"{min(c['median'] for c in wasters):g}",
         "tokens": env["tokens"],
@@ -142,7 +143,7 @@ def _restart_note(restarts: dict) -> str:
 def _real_rows(real: dict) -> str:
     return "\n".join(
         f'<tr><th scope="row">{escape(p["label"])}</th><td>{p["median_after"]:g} '
-        f"({p['min_after']:g} to {p['max_after']:g})</td><td>{p['median_busy_s']:.2f} s</td></tr>"
+        f"({p['min_after']:g} to {p['max_after']:g})</td></tr>"
         for p in real["paths"]
     )
 
@@ -168,7 +169,8 @@ def render_readme_block(s: dict, real: dict, restarts: dict) -> str:
     lines = [
         f"**{f['wastes']} of {f['scored']} self-hosted AI gateways let the model keep writing "
         f"after the caller hung up on a non-streaming request.** All {f['tokens']} tokens were "
-        f"written, a median of at least {f['extra']} of them after the caller had gone.",
+        f"written, a median of at least {f['extra']} of them after the caller had gone. "
+        f"When streaming, only {f['wastes_streaming']} of {f['scored']} never stopped.",
         "",
         f"The caller leaves after {f['after']} to {f['after_end']} seconds. Tokens written after "
         "that: median (min to max).",
@@ -182,26 +184,45 @@ def render_readme_block(s: dict, real: dict, restarts: dict) -> str:
             if p["status"] == "scored"
             else [f"not measured: {p['reason']}", "", ""]
         )
+        if restarts["paths"].get(p["target"], {}).get("starts_that_ran_on"):
+            cells[0] += " once warm, **not after a restart** (see below)"
         lines.append(f"| {p['label']} | {p['version']} | " + " | ".join(cells) + " |")
     lines += [
         "",
         f"{f['runs_total']} runs per cell over {f['starts']} container starts, after a warm-up. "
         f"{f['date']}, "
-        f"{f['hardware']}, Docker {f['docker']}. Default settings, except the rows named "
-        '"with ...", which show one setting changed. The request limit of FreeLLMAPI was raised, '
-        "and OmniRoute, which queues, got one request at a time.",
+        f"{f['hardware']}, Docker {f['docker']}. Minimal configuration with default "
+        "settings, except: rows named *with ...* change one setting, FreeLLMAPI's request limit "
+        "was raised, Bifrost's key check was off, and OmniRoute, which queues, got one request at "
+        "a time.",
+        "",
+        "The settings: "
+        + "; ".join(
+            f"{p['label'].split(' with ')[0]} `{p['setting']}`"
+            for p in s["paths"]
+            if p["kind"] == "fix"
+        )
+        + ".",
+        "",
+        "*Never stops*: the whole reply was written in more than half of the runs. *Stops late*: "
+        "never the whole reply, but 3 or more extra tokens at least once. agentgateway was "
+        "measured twice, because the test machine stalled in the first run (decision 15).",
+        "",
+        "Five projects that also fit the size rule were left out because they need an external "
+        "database or Redis. That condition was added later (decision 3), so read the result as "
+        f"{f['wastes']} of the {f['scored']} measured, not as a share of all gateways.",
         "",
         f"**First requests after a restart:** {_restart_note(restarts)}",
         "",
-        f"**{f['real_wording']}** (llama.cpp, Qwen2.5 0.5B, not streaming). Tokens written after "
-        "the hang-up:",
+        f"**{f['real_wording']}** for 4 of the {f['wastes']} (llama.cpp, Qwen2.5 0.5B, not "
+        "streaming). llama.cpp itself looks for a closed connection about once a second, so even "
+        "with no gateway it writes some tokens after the hang-up:",
         "",
-        "| Path | Median (min to max) | Engine kept busy |",
-        "|---|---|---|",
+        "| Path | Median (min to max) |",
+        "|---|---|",
     ]
     lines += [
-        f"| {p['label']} | {p['median_after']:g} ({p['min_after']:g} to {p['max_after']:g}) "
-        f"| {p['median_busy_s']:.2f} s |"
+        f"| {p['label']} | {p['median_after']:g} ({p['min_after']:g} to {p['max_after']:g}) |"
         for p in real["paths"]
     ]
     return "\n".join(lines)

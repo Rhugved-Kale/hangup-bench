@@ -44,10 +44,11 @@ li { max-width:44rem; margin:.3rem 0; }
 </head>
 <body>
 <main>
-<h1>7 of 18 self-hosted AI gateways let the model keep writing after you hang up</h1>
-<p>You press Stop. Your app closes the connection. With no gateway, the model stops. Through 7 of the
+<h1>On non-streaming requests, 7 of 18 self-hosted AI gateways let the model keep writing after you hang up</h1>
+<p>A caller gives up and closes the connection. With no gateway, the model stops. Through 7 of the
 18 gateways tested, a non-streaming request ran to the end every time: all 100 tokens, a median of at least
-<strong>71</strong> of them after the caller had gone. Nobody reads them, but the model's hardware still did the work.</p>
+<strong>71</strong> of them after the caller had gone. Nobody reads them, but the model's hardware still did the work.
+When streaming, only 1 of 18 never stopped.</p>
 
 <div class="card" aria-label="Replay of the measurement">
   <div class="lane"><span>No gateway</span><span class="track"><span class="bar" id="b0"></span></span><output id="n0"></output></div>
@@ -58,7 +59,8 @@ li { max-width:44rem; margin:.3rem 0; }
 
 <h2>Extra tokens written after the caller left</h2>
 <p class="sub">Median, then the verdict and the full range. 90 runs per cell over 3 container starts. The
-bar shows the median out of 100 tokens. Default settings.</p>
+bar shows the median out of 100 tokens. Minimal configuration with
+default settings, except that FreeLLMAPI's request limit was raised and Bifrost's key check was off.</p>
 <div class="card"><table>
 <thead><tr><th>Path</th><th>Not streaming</th><th>Streaming</th><th>Streaming, left while the model was still thinking</th></tr></thead>
 <tbody>
@@ -99,19 +101,20 @@ No such setting was found for New API, Portkey, 9router or AIClient2API. A reque
 
 <h2>Confirmed on a real engine</h2>
 <p>The same non-streaming hang-up with llama.cpp's server running Qwen2.5 0.5B in place of the fake model. The engine's
-own counter gives the tokens.</p>
+own counter gives the tokens. It covers 4 of the 7 gateways that never stop. llama.cpp looks for a closed connection
+about once a second, so it writes some tokens after a hang-up even with no gateway.</p>
 <div class="card"><table>
-<thead><tr><th>Path</th><th>Tokens after the hang-up, median (range)</th><th>Engine kept busy</th></tr></thead>
+<thead><tr><th>Path</th><th>Tokens after the hang-up, median (range)</th></tr></thead>
 <tbody>
-<tr><th scope="row">No gateway</th><td>48 (2 to 121)</td><td>0.40 s</td></tr>
-<tr><th scope="row">Plain TCP relay (control)</th><td>47 (0 to 94)</td><td>0.41 s</td></tr>
-<tr><th scope="row">Bifrost</th><td>47 (2 to 118)</td><td>0.42 s</td></tr>
-<tr><th scope="row">agentgateway</th><td>46 (0 to 115)</td><td>0.40 s</td></tr>
-<tr><th scope="row">LiteLLM with cancel_on_disconnect</th><td>46 (4 to 94)</td><td>0.41 s</td></tr>
-<tr><th scope="row">LiteLLM</th><td>458 (405 to 505)</td><td>6.91 s</td></tr>
-<tr><th scope="row">Kong (ai-proxy)</th><td>460 (411 to 492)</td><td>6.48 s</td></tr>
-<tr><th scope="row">Portkey</th><td>452 (413 to 508)</td><td>6.64 s</td></tr>
-<tr><th scope="row">9router</th><td>454 (417 to 508)</td><td>6.63 s</td></tr>
+<tr><th scope="row">No gateway</th><td>48 (2 to 121)</td></tr>
+<tr><th scope="row">Plain TCP relay (control)</th><td>47 (0 to 94)</td></tr>
+<tr><th scope="row">Bifrost</th><td>47 (2 to 118)</td></tr>
+<tr><th scope="row">agentgateway</th><td>46 (0 to 115)</td></tr>
+<tr><th scope="row">LiteLLM with cancel_on_disconnect</th><td>46 (4 to 94)</td></tr>
+<tr><th scope="row">LiteLLM</th><td>458 (405 to 505)</td></tr>
+<tr><th scope="row">Kong (ai-proxy)</th><td>460 (411 to 492)</td></tr>
+<tr><th scope="row">Portkey</th><td>452 (413 to 508)</td></tr>
+<tr><th scope="row">9router</th><td>454 (417 to 508)</td></tr>
 </tbody></table></div>
 
 <h2>How it was measured</h2>
@@ -128,7 +131,8 @@ notices when it next writes will "stop late" there, and how late depends on how 
 <li>Each start is warmed up with 60 requests. The order of runs is shuffled. OmniRoute queues requests, so it is
 measured one request at a time.</li>
 <li>Controls: a caller who stays gets all 100 tokens on every path, and a plain TCP relay in Docker adds none, so Docker is not the cause.</li>
-<li>Gateways were chosen by a rule fixed in advance: open source, mainly a gateway, 5,000+ GitHub stars, stable release in the last 12 months, runs locally with no account.</li>
+<li>Gateways were chosen by a rule: open source, mainly a gateway, 5,000+ GitHub stars, stable release in the last 12 months, runs locally with no account.
+One condition was added later: no external database or Redis. It leaves out five projects, so this is 7 of the 18 measured, not a share of all gateways.</li>
 <li>Measured on 2026-12-28. Apple M3, 8 cores, macOS-27.2.1-arm64-arm-64bit, Docker 29.10.2, aiohttp 3.14.5, openai 3.76.1.</li>
 </ul>
 
@@ -154,7 +158,7 @@ unless
 <a href="https://newruntime.com/tested/llm-gateway-failures-2026-12/">New Runtime</a> tested a streaming hang-up on
 LiteLLM, Bifrost, Portkey and agentgateway, and <a href="https://sorami.com.au/research/llm-tokens-after-cancel/">Sorami</a>
 measured streaming cancels through LiteLLM and Bifrost on real vLLM and SGLang. New here: non-streaming requests,
-leaving before the first visible token, 18 gateways, the settings that fix it, and behaviour after a restart.</p>
+leaving before the first visible token, 18 gateways, settings that help, and behaviour after a restart.</p>
 
 <h2>Reproduce it</h2>
 <pre>git clone https://github.com/Rhugved-Kale/hangup-bench hangup && cd hangup

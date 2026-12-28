@@ -139,6 +139,8 @@ async def _close(ep, prompt, stream, after) -> Outcome:
         status = bytes(got[:12])
         if done or (got and status[9:12] != b"200"):
             return Outcome(error=f"ended early: {bytes(got[:200])!r}")
+        if b"[DONE]" in got or (not stream and b'"choices"' in got):
+            return Outcome(error="the reply was complete before the caller left")
         return Outcome(left_at=time.monotonic())
     finally:
         reading.cancel()
