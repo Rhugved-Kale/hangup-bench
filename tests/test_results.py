@@ -19,7 +19,12 @@ def row(mode, exit, rep, runs, total):
     """A run where the model writes `total` tokens, one every 50 ms."""
     left = round(leave_after(rep, runs) * 1000)
     times = [50 * (i + 1) + 5 for i in range(total)]
-    call = {"stream": MODES[mode][0], "started_ms": 5, "ended_ms": times[-1], "aborted": True}
+    call = {
+        "stream": MODES[mode][0],
+        "started_ms": 5,
+        "ended_ms": max(left, times[-1]),
+        "aborted": True,
+    }
     return {
         "start": 0,
         "mode": mode,
@@ -96,6 +101,12 @@ def _slow_start(r):
         x["calls"][0]["token_ms"] = [t + 5000 for t in x["calls"][0]["token_ms"]]
 
 
+def _died_early(r):
+    for x in r["litellm"]["runs"]:
+        x["tokens_after"] = 0
+        x["calls"][0] |= {"token_ms": [50, 100, 150], "ended_ms": 150}
+
+
 @pytest.mark.parametrize(
     ("change", "message"),
     [
@@ -110,6 +121,7 @@ def _slow_start(r):
         (lambda r: r["kong"]["runs"][0].update(tokens_after=70), "token times say"),
         (_slow_start, "token times say"),
         (lambda r: r["kong"]["runs"][0].update(calls=[]), "no model call"),
+        (_died_early, "stopped before the caller left"),
         (lambda r: r.pop("kong"), "paths missing"),
         (lambda r: r["kong"].update(status="invalid", reason=""), "without a reason"),
     ],
@@ -201,7 +213,8 @@ def test_restart_summary_counts_starts_and_runs():
         {"status": "scored", "runs": [leak, leak]},
         {"status": "invalid", "reason": "x"},
     ]
-    s = restarts._summary({"target": "t", "label": "T", "starts": starts})
+    fields = {"target": "t", "label": "T", "version": "1", "image": "i"}
+    s = restarts._summary({**fields, "starts": starts})
     assert (s["starts"], s["starts_that_ran_on"]) == (2, 1)
     assert (s["runs"], s["runs_that_ran_on"]) == (4, 2)
 

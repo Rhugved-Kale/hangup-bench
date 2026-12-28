@@ -45,6 +45,9 @@ def _redo(names: list[str], note: str) -> int:
     asyncio.run(
         run_all([ALL[n] for n in names], list(MODES), env["runs_per_cell"], CUSTOM, env["starts"])
     )
+    if bad := [r["target"] for r in load(CUSTOM)[1] if r["status"] != "scored"]:
+        print(f"nothing replaced, not measured: {', '.join(bad)}")
+        return 1
     date = load(CUSTOM)[0]["date"]
     OLD.mkdir(parents=True, exist_ok=True)
     for name in names:
@@ -73,7 +76,7 @@ def cmd_run(args) -> int:
     if "direct" not in names:
         names.insert(0, "direct")
     out = args.out or (
-        CUSTOM if args.targets else MAIN
+        CUSTOM if args.targets or args.runs < 30 else MAIN
     )  # a partial run never replaces the full one
     summary = _measure([ALL[n] for n in names], list(MODES), args.runs, out, args.starts)
     print(f"\nsaved in {out}")
@@ -113,9 +116,8 @@ def cmd_kill_test(args) -> int:
     art = json.loads((KILL / "hangup-prior-art.json").read_text())
     covered = max(len(s["gateways_non_streaming"]) for s in art["sources"])
     go = count["never stops"] >= 2 and count["scored"] >= 5 and covered < 5
-    print(
-        f"{count['never stops']} of {count['scored']} gateways waste tokens (need 2 of 5 or more)"
-    )
+    share = f"{count['never stops']} of {count['scored']}"
+    print(f"first small trial: {share} gateways never stopped (need 2 of 5 or more)")
     print(f"widest published non-streaming comparison: {covered} gateways (must be under 5)")
     print("continue" if go else "switch")
     return 0 if go else 1

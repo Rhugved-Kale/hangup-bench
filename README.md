@@ -1,13 +1,13 @@
 # HangUp
 
-**Press Stop on an AI answer. Does the model actually stop?**
+**When a caller gives up on an AI answer, does the model stop writing?**
 
 An AI gateway sits between an app and a model. When the caller leaves, the gateway has to pass that on, or the model
 keeps writing an answer nobody will read. It is like a taxi driving on to the airport after you got out. HangUp counts
 the tokens written after the caller has gone.
 
 <!-- results:start -->
-**7 of 18 self-hosted AI gateways let the model keep writing after the caller hung up on a non-streaming request.** All 100 tokens were written, a median of at least 71 of them after the caller had gone.
+**7 of 18 self-hosted AI gateways let the model keep writing after the caller hung up on a non-streaming request.** All 100 tokens were written, a median of at least 71 of them after the caller had gone. When streaming, only 1 of 18 never stopped.
 
 The caller leaves after 1 to 2 seconds. Tokens written after that: median (min to max).
 
@@ -34,33 +34,39 @@ The caller leaves after 1 to 2 seconds. Tokens written after that: median (min t
 | Plano | 0.4.40 | 0 (0 to 1), stops | 1 (1 to 3), stops late | 15 (4 to 25), stops late |
 | AxonHub | 1.0.0-rc.6 | 0 (0 to 1), stops | 0 (0 to 1), stops | 0 (0 to 1), stops |
 | LiteLLM with cancel_on_disconnect | 1.115.1 | 0 (0 to 1), stops | 0 (0 to 1), stops | 0 (0 to 1), stops |
-| Kong with lua_check_client_abort | 3.9.5 | 0 (0 to 1), stops | 0 (0 to 1), stops | 0 (0 to 1), stops |
+| Kong with lua_check_client_abort | 3.9.5 | 0 (0 to 1), stops once warm, **not after a restart** (see below) | 0 (0 to 1), stops | 0 (0 to 1), stops |
 | APISIX with lua_check_client_abort | 3.21.0 | 0 (0 to 1), stops | 0 (0 to 1), stops | 0 (0 to 0), stops |
 
-90 runs per cell over 3 container starts, after a warm-up. 2026-12-28, Apple M3, 8 cores, Docker 29.10.2. Default settings, except the rows named "with ...", which show one setting changed. The request limit of FreeLLMAPI was raised, and OmniRoute, which queues, got one request at a time.
+90 runs per cell over 3 container starts, after a warm-up. 2026-12-28, Apple M3, 8 cores, Docker 29.10.2. Minimal configuration with default settings, except: rows named *with ...* change one setting, FreeLLMAPI's request limit was raised, Bifrost's key check was off, and OmniRoute, which queues, got one request at a time.
+
+The settings: LiteLLM `general_settings.cancel_on_disconnect: true`; Kong `KONG_NGINX_PROXY_LUA_CHECK_CLIENT_ABORT=on`; APISIX `nginx_config.http_server_configuration_snippet: lua_check_client_abort on;`.
+
+*Never stops*: the whole reply was written in more than half of the runs. *Stops late*: never the whole reply, but 3 or more extra tokens at least once. agentgateway was measured twice, because the test machine stalled in the first run (decision 15).
+
+Five projects that also fit the size rule were left out because they need an external database or Redis. That condition was added later (decision 3), so read the result as 7 of the 18 measured, not as a share of all gateways.
 
 **First requests after a restart:** 20 cold starts each, with 6 hang-ups as the first real requests. Kong with lua_check_client_abort: 22 of 120 hang-ups ran to the end, in 16 of 20 starts. No reply ran to the end in 20 starts: Bifrost, Higress, agentgateway, OmniRoute, FreeLLMAPI, CLIProxyAPI, magpie, Claude Code Router, GPT-Load, Plano, AxonHub, LiteLLM with cancel_on_disconnect, APISIX with lua_check_client_abort.
 
-**Confirmed on a real engine** (llama.cpp, Qwen2.5 0.5B, not streaming). Tokens written after the hang-up:
+**Confirmed on a real engine** for 4 of the 7 (llama.cpp, Qwen2.5 0.5B, not streaming). llama.cpp itself looks for a closed connection about once a second, so even with no gateway it writes some tokens after the hang-up:
 
-| Path | Median (min to max) | Engine kept busy |
-|---|---|---|
-| No gateway | 48 (2 to 121) | 0.40 s |
-| Plain TCP relay (control) | 47 (0 to 94) | 0.41 s |
-| Bifrost | 47 (2 to 118) | 0.42 s |
-| agentgateway | 46 (0 to 115) | 0.40 s |
-| LiteLLM with cancel_on_disconnect | 46 (4 to 94) | 0.41 s |
-| LiteLLM | 458 (405 to 505) | 6.91 s |
-| Kong (ai-proxy) | 460 (411 to 492) | 6.48 s |
-| Portkey | 452 (413 to 508) | 6.64 s |
-| 9router | 454 (417 to 508) | 6.63 s |
+| Path | Median (min to max) |
+|---|---|
+| No gateway | 48 (2 to 121) |
+| Plain TCP relay (control) | 47 (0 to 94) |
+| Bifrost | 47 (2 to 118) |
+| agentgateway | 46 (0 to 115) |
+| LiteLLM with cancel_on_disconnect | 46 (4 to 94) |
+| LiteLLM | 458 (405 to 505) |
+| Kong (ai-proxy) | 460 (411 to 492) |
+| Portkey | 452 (413 to 508) |
+| 9router | 454 (417 to 508) |
 <!-- results:end -->
 
 Open `site/index.html` for the same results with a replay.
 
 ## Reproduce the main result
 
-You need [uv](https://docs.astral.sh/uv/) and a running Docker.
+You need [uv](https://docs.astral.sh/uv/) and a running Docker (Docker Desktop, or Docker Engine on Linux).
 
 ```bash
 git clone https://github.com/Rhugved-Kale/hangup-bench.git hangup
@@ -76,7 +82,7 @@ downloads and prints `Main effect reproduced`.
 | Command | What it does |
 |---|---|
 | `uv run hangup run` | Measures every path and saves raw results. About 90 minutes and 15 GB of images |
-| `uv run hangup run --targets kong,kong+fix --runs 6` | Measures only some paths, saved in `.work/custom` |
+| `uv run hangup run --targets kong,kong+fix --runs 6` | Measures only some paths, saved in `.work/custom`. 6 runs for each mode and way to leave, so 54 per path. Names are in `hangup/targets.py` |
 | `uv run hangup verify` | Checks controls, run counts, pinned versions, and rebuilds the summary from raw data |
 | `uv run hangup site` | Rebuilds the page and the tables above. Add `--check` to only compare |
 | `uv run hangup real` | Repeats a subset with llama.cpp. Downloads a 0.5 GB model. About 15 minutes |
@@ -125,7 +131,7 @@ People reported parts of this first: LiteLLM [#37140](https://github.com/BerriAI
 [New Runtime](https://newruntime.com/tested/llm-gateway-failures-2026-12/) tested a *streaming* hang-up on LiteLLM,
 Bifrost, Portkey and agentgateway, and [Sorami](https://sorami.com.au/research/llm-tokens-after-cancel/) measured
 *streaming* cancels through LiteLLM and Bifrost on real vLLM and SGLang. HangUp adds non-streaming requests, leaving
-before the first visible token, more gateways, the settings that fix it, and behaviour after a restart.
+before the first visible token, more gateways, settings that help, and behaviour after a restart.
 
 The repository is named after an earlier idea that was dropped when published work already covered it. See decision 1 in
 [DECISIONS.md](DECISIONS.md).

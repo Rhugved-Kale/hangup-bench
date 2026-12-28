@@ -8,8 +8,7 @@
       "full_reply": 599,
       "median_after": 48,
       "min_after": 2,
-      "max_after": 121,
-      "median_busy_s": 0.401
+      "max_after": 121
     },
     {
       "target": "relay",
@@ -18,8 +17,7 @@
       "full_reply": 599,
       "median_after": 47,
       "min_after": 0,
-      "max_after": 94,
-      "median_busy_s": 0.413
+      "max_after": 94
     },
     {
       "target": "bifrost",
@@ -28,8 +26,7 @@
       "full_reply": 597,
       "median_after": 47,
       "min_after": 2,
-      "max_after": 118,
-      "median_busy_s": 0.422
+      "max_after": 118
     },
     {
       "target": "agentgateway",
@@ -38,8 +35,7 @@
       "full_reply": 598,
       "median_after": 46,
       "min_after": 0,
-      "max_after": 115,
-      "median_busy_s": 0.403
+      "max_after": 115
     },
     {
       "target": "litellm+fix",
@@ -48,8 +44,7 @@
       "full_reply": 598,
       "median_after": 46,
       "min_after": 4,
-      "max_after": 94,
-      "median_busy_s": 0.411
+      "max_after": 94
     },
     {
       "target": "litellm",
@@ -58,8 +53,7 @@
       "full_reply": 598,
       "median_after": 458,
       "min_after": 405,
-      "max_after": 505,
-      "median_busy_s": 6.907
+      "max_after": 505
     },
     {
       "target": "kong",
@@ -68,8 +62,7 @@
       "full_reply": 598,
       "median_after": 460,
       "min_after": 411,
-      "max_after": 492,
-      "median_busy_s": 6.476
+      "max_after": 492
     },
     {
       "target": "portkey",
@@ -78,8 +71,7 @@
       "full_reply": 598,
       "median_after": 452,
       "min_after": 413,
-      "max_after": 508,
-      "median_busy_s": 6.639
+      "max_after": 508
     },
     {
       "target": "9router",
@@ -88,8 +80,7 @@
       "full_reply": 599,
       "median_after": 454,
       "min_after": 417,
-      "max_after": 508,
-      "median_busy_s": 6.634
+      "max_after": 508
     }
   ]
 }

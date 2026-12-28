@@ -76,6 +76,8 @@ def _run_problems(x: dict, runs: int) -> list[str]:
         bad.append("no model call")
     if any(c["stream"] != MODES[x["mode"]][0] for c in x["calls"]):
         bad.append("the gateway changed the stream flag")
+    if x["calls"] and max(c["ended_ms"] for c in x["calls"]) < left - 5:
+        bad.append("the model had stopped before the caller left")
     after = [t - left for c in x["calls"] for t in c["token_ms"]]
     # Saved times are rounded to 1 ms, so a token within 1 ms of the hang-up may count either way.
     low, high = sum(t > 1 for t in after), sum(t >= -1 for t in after)
