@@ -63,7 +63,7 @@ A path *wastes* in a mode if its median is 10 or more extra tokens (half a secon
 **Why.** Users often press Stop while nothing has appeared yet. A gateway that only notices a dead caller when it next writes will not notice then. The fake model writes 40 hidden tokens first, like a model that is thinking.
 
 ## 8. Settings tested as fixes
-Tested only where a setting was found: LiteLLM `cancel_on_disconnect` (documented for this purpose), and nginx's `lua_check_client_abort` on Kong and APISIX (generic nginx directive, added through each project's documented injection mechanism, not a setting either project recommends for this). No setting was found for New API, Portkey or 9router. The page lists any other path that never stops.
+Tested only where a setting was found: LiteLLM `cancel_on_disconnect` (documented for this purpose), and nginx's `lua_check_client_abort` on Kong and APISIX (generic nginx directive, added through each project's documented injection mechanism, not a setting either project recommends for this). No setting was found for New API, Portkey, 9router or AIClient2API.
 
 ## 9. Fresh restarts are measured separately
 **Why.** In a trial, Kong with `lua_check_client_abort` ran one hang-up to the end, yet the later 270-run measurement had none. All three modes there come from one container start. Six more starts showed the leak twice, always among the first requests.

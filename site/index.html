@@ -25,7 +25,7 @@ thead th { font-weight:600; font-size:.85rem; color:var(--ink2); vertical-align:
 tbody th { font-weight:500; min-width: 11rem; }
 tr:last-child > * { border-bottom:0; }
 small { display:block; font-weight:400; }
-.v { display:inline-block; min-width:2.2rem; font-weight:600; }
+.v { display:inline-block; min-width:2.7rem; font-weight:600; }
 .track { display:inline-block; width:6rem; height:.7rem; border-left:1px solid var(--base); vertical-align:middle; }
 .bar { display:block; height:100%; background:var(--mark); border-radius:0 4px 4px 0; }
 td:hover .bar { filter: brightness(1.15); }
@@ -84,10 +84,10 @@ bar shows the median out of 100 tokens. Default settings.</p>
 <tr><th scope="row"><a href="https://github.com/looplj/axonhub">AxonHub</a> <small>1.0.0-rc.6</small></th><td title="The whole reply was written in 0 of 90 runs"><span class="v">0</span><span class="track"><span class="bar" style="width:0.0%"></span></span><span class="r">stops, 0 to 1</span></td><td title="The whole reply was written in 0 of 90 runs"><span class="v">0</span><span class="track"><span class="bar" style="width:0.0%"></span></span><span class="r">stops, 0 to 1</span></td><td title="The whole reply was written in 0 of 90 runs"><span class="v">0</span><span class="track"><span class="bar" style="width:0.0%"></span></span><span class="r">stops, 0 to 1</span></td></tr>
 </tbody></table></div>
 
-<h2>One setting can fix it</h2>
+<h2>A setting can help</h2>
 <p>Non-streaming requests, before and after one change. LiteLLM offers its setting for this purpose. The other
 two are a generic nginx directive, which neither project recommends for this; test it before relying on it.
-No such setting was found for New API, Portkey or 9router. A request timeout only caps the waste, and also cuts off callers who stay.</p>
+No such setting was found for New API, Portkey, 9router or AIClient2API. A request timeout only caps the waste, and also cuts off callers who stay.</p>
 <div class="card"><table>
 <thead><tr><th>Gateway</th><th>Setting</th><th>Extra tokens before</th><th>After</th><th>Runs that still ran to the end</th><th>Cold starts where one did</th></tr></thead>
 <tbody>
