@@ -1,7 +1,11 @@
 """Turn raw runs into the published summary.
 
-extra tokens = tokens the model wrote after the caller left. With no gateway this is 0 or 1. A path
-"wastes" in a mode if its median is WASTE_AT or more, and "sometimes" wastes if only its maximum is.
+extra tokens = tokens the model wrote after the caller left. Verdicts, per path and mode:
+
+never stops         the whole reply was written in more than half of the runs
+sometimes runs on   the whole reply was written in at least one run
+stops late          never the whole reply, but LATE_AT or more extra tokens at least once
+stops               fewer than LATE_AT extra tokens in every run
 """
 
 import json
@@ -9,48 +13,51 @@ from pathlib import Path
 from statistics import median
 
 from hangup.model import TOKENS
+from hangup.runner import MODES
 from hangup.targets import ALL
 
-WASTE_AT = 10  # tokens; 0.5 s of writing, far above the 1-2 token timing noise
+LATE_AT = 3  # tokens. With no gateway a hang-up costs 0 or 1
 
 
 def load(folder: Path) -> tuple[dict, list[dict]]:
+    """Read the paths that env.json lists. Files left over from other runs are ignored."""
     env = json.loads((folder / "env.json").read_text())
-    records = [
-        json.loads((folder / f"{name}.json").read_text())
-        for name in ALL
-        if (folder / f"{name}.json").exists()
-    ]
-    return env, records
+    names = env.get("targets") or [n for n in ALL if (folder / f"{n}.json").exists()]
+    return env, [json.loads((folder / f"{name}.json").read_text()) for name in names]
 
 
-def _spread(values: list[float]) -> dict:
+def _spread(values: list[int]) -> dict:
     return {"n": len(values), "median": median(values), "min": min(values), "max": max(values)}
 
 
+def ran_to_end(row: dict) -> bool:
+    counts = [len(c["token_ms"]) if "token_ms" in c else c["tokens"] for c in row["calls"]]
+    return max(counts, default=0) >= TOKENS
+
+
 def _cell(rows: list[dict]) -> dict:
-    extras = {}
-    for row in rows:
-        if row["error"] is None:
-            extras.setdefault(row["exit"], []).append(row["tokens_after"])
-    pooled = [x for xs in extras.values() for x in xs]
-    if not pooled:
-        return {"n": 0, "failed": len(rows), "verdict": "invalid"}
-    out = _spread(pooled)
-    out["wasted_runs"] = sum(x >= WASTE_AT for x in pooled)
-    out["ran_to_end"] = sum(r["tokens"] >= TOKENS for r in rows if r["error"] is None)
-    out["failed"] = len(rows) - len(pooled)
-    out["by_exit"] = {e: _spread(xs) for e, xs in sorted(extras.items())}
-    high = out["max"] >= WASTE_AT
-    out["verdict"] = "wastes" if out["median"] >= WASTE_AT else "sometimes" if high else "stops"
+    good = [r for r in rows if r["error"] is None]
+    if not good:
+        return {"n": 0, "failed": len(rows), "verdict": "not measured"}
+    out = _spread([r["tokens_after"] for r in good])
+    end = out["ran_to_end"] = sum(map(ran_to_end, good))
+    out["failed"] = len(rows) - len(good)
+    starts = sorted({r.get("start", 0) for r in good})
+    out["median_by_start"] = [
+        median(r["tokens_after"] for r in good if r.get("start", 0) == s) for s in starts
+    ]
+    if end > len(good) / 2:
+        out["verdict"] = "never stops"
+    elif end:
+        out["verdict"] = "sometimes runs on"
+    else:
+        out["verdict"] = "stops late" if out["max"] >= LATE_AT else "stops"
     return out
 
 
 def summarise(env: dict, records: list[dict]) -> dict:
-    direct = next(r for r in records if r["kind"] == "direct")
-    if direct["status"] != "scored":
-        raise ValueError(f"direct path is invalid: {direct['reason']}")
-    modes = list(dict.fromkeys(row["mode"] for row in direct["runs"]))
+    seen = {row["mode"] for r in records for row in r.get("runs", [])}
+    modes = [m for m in MODES if m in seen]
     paths = []
     for r in records:
         path = {k: r[k] for k in ("target", "label", "kind", "version", "status", "setting")}
@@ -62,8 +69,7 @@ def summarise(env: dict, records: list[dict]) -> dict:
     gateways = [p for p in paths if p["kind"] == "gateway" and p["status"] == "scored"]
     counts = {
         m: {
-            "wastes": sum(p["modes"][m]["verdict"] == "wastes" for p in gateways),
-            "sometimes": sum(p["modes"][m]["verdict"] == "sometimes" for p in gateways),
+            "never stops": sum(p["modes"][m]["verdict"] == "never stops" for p in gateways),
             "scored": len(gateways),
         }
         for m in modes

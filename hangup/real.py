@@ -6,7 +6,6 @@ decoded. It is polled until the engine goes idle, and the last value is the coun
 
 import asyncio
 import json
-import subprocess
 import time
 import urllib.request
 from pathlib import Path
@@ -15,26 +14,40 @@ from statistics import median
 import aiohttp
 
 from hangup.client import EXITS, Endpoint, ask, hang_up
-from hangup.runner import MODEL_PORT, Invalid, docker, environment, leave_after, running
+from hangup.runner import (
+    MODEL_PORT,
+    Invalid,
+    container,
+    docker,
+    environment,
+    leave_after,
+    model_host,
+    running,
+)
 from hangup.targets import ALL
 
 OUT = Path("results/real")
-IMAGE = "ghcr.io/ggml-org/llama.cpp:server"
+IMAGE = (
+    "ghcr.io/ggml-org/llama.cpp"
+    "@sha256:997afcc08f53e946733e60c3677171103c47cd0d588b68375f30eca3978a5647"
+)
 MODEL_URL = (
-    "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/"
+    "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/"
+    "9217f5db79a29953eb74d5343926648285ec7e67/"
     "qwen2.5-0.5b-instruct-q4_k_m.gguf"
 )
-PATHS = ("direct", "relay", "litellm", "litellm+fix", "kong", "portkey", "agentgateway")
+WASTERS = ("litellm", "kong", "portkey", "9router")  # as found with the fake model
+STOPPERS = ("direct", "relay", "bifrost", "agentgateway", "litellm+fix")
+PATHS = (*STOPPERS, *WASTERS)
 REPS = 5
 MAX_TOKENS = 600
 PROMPT = "Count from 1 to 1000, one number per line, without stopping."
 FIXED = ("--ignore-eos", "--temp", "0")  # every reply runs to MAX_TOKENS
 NAME = "hangup-llama"
-BASE = f"http://127.0.0.1:{MODEL_PORT}"
 
 
 async def _slot(http: aiohttp.ClientSession) -> dict:
-    async with http.get(f"{BASE}/slots") as r:
+    async with http.get(f"http://{model_host()}:{MODEL_PORT}/slots") as r:
         slot = (await r.json())[0]
     nxt = slot.get("next_token") or {}
     nxt = nxt[0] if isinstance(nxt, list) else nxt
@@ -96,25 +109,21 @@ async def _measure(name: str, http) -> dict:
 
 
 async def _run(model_file: Path) -> list[dict]:
-    subprocess.run(["docker", "rm", "-f", NAME], capture_output=True)
-    cmd = ["run", "-d", "--name", NAME, "-p", f"127.0.0.1:{MODEL_PORT}:8080"]
-    cmd += ["-v", f"{model_file.resolve()}:/m.gguf", IMAGE, "-m", "/m.gguf", "--host", "0.0.0.0"]
-    docker(*cmd, "--port", "8080", "-np", "1", "-c", "2048", "-t", "4", "--slots", *FIXED)
-    try:
-        async with aiohttp.ClientSession() as http:
-            for _ in range(120):
-                try:
-                    async with http.get(f"{BASE}/health") as r:
-                        if r.status == 200:
-                            break
-                except aiohttp.ClientError:
-                    pass
-                await asyncio.sleep(1)
-            else:
-                raise Invalid("llama.cpp server never became healthy")
-            return [await _measure(name, http) for name in PATHS]
-    finally:
-        subprocess.run(["docker", "rm", "-f", NAME], capture_output=True)
+    args = ["-p", f"{model_host()}:{MODEL_PORT}:8080", "-v", f"{model_file.resolve()}:/m.gguf"]
+    args += [IMAGE, "-m", "/m.gguf", "--host", "0.0.0.0", "--port", "8080", "-np", "1"]
+    args += ["-c", "2048", "-t", "4", "--slots", *FIXED]
+    async with container(NAME, *args), aiohttp.ClientSession() as http:
+        for _ in range(120):
+            try:
+                async with http.get(f"http://{model_host()}:{MODEL_PORT}/health") as r:
+                    if r.status == 200:
+                        break
+            except aiohttp.ClientError:
+                pass
+            await asyncio.sleep(1)
+        else:
+            raise Invalid("llama.cpp server never became healthy")
+        return [await _measure(name, http) for name in PATHS]
 
 
 def summarise(raw: dict) -> dict:
@@ -138,10 +147,8 @@ def summarise(raw: dict) -> dict:
     # Confirmed only if every default waster runs far past the hang-up and every stopper does not.
     big = MAX_TOKENS // 4
     complete = all(p["n"] == REPS * len(EXITS) for p in paths)
-    wastes = all(by[t]["min_after"] >= big for t in ("litellm", "kong", "portkey"))
-    stops = all(
-        by[t]["max_after"] < big for t in ("direct", "relay", "litellm+fix", "agentgateway")
-    )
+    wastes = all(by[t]["min_after"] >= big for t in WASTERS)
+    stops = all(by[t]["max_after"] < big for t in STOPPERS)
     return {
         "verdict": "confirmed" if complete and wastes and stops else "not confirmed",
         "paths": paths,
@@ -164,7 +171,7 @@ def run() -> int:
         "date": env["date"],
         "hardware": env["hardware"],
         "docker": env["docker"],
-        "engine_image": docker("image", "inspect", "-f", "{{index .RepoDigests 0}}", IMAGE),
+        "engine_image": IMAGE,
         "model": MODEL_URL,
         "max_tokens": MAX_TOKENS,
         "hang_up_window_s": env["hang_up_window_s"],

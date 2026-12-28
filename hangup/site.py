@@ -16,7 +16,7 @@ START, END = "<!-- results:start -->", "<!-- results:end -->"
 MODE_TITLES = {
     "non-streaming": "Not streaming",
     "streaming": "Streaming",
-    "streaming-early": "Streaming, left before the first visible token",
+    "streaming-early": "Streaming, left while the model was still thinking",
 }
 REPO = "https://github.com/Rhugved-Kale/hangup-bench"
 
@@ -28,30 +28,29 @@ def _range(c: dict) -> str:
 def _facts(s: dict, real: dict) -> dict:
     env, count = s["env"], s["gateways"]["non-streaming"]
     wasters = [
-        p
+        p["modes"]["non-streaming"]
         for p in s["paths"]
         if p["kind"] == "gateway"
         and p["status"] == "scored"
-        and p["modes"]["non-streaming"]["verdict"] == "wastes"
+        and p["modes"]["non-streaming"]["verdict"] == "never stops"
     ]
-    extra = min(p["modes"]["non-streaming"]["median"] for p in wasters)
-    if any(c["ran_to_end"] != c["n"] for p in wasters for c in [p["modes"]["non-streaming"]]):
+    if any(c["ran_to_end"] != c["n"] for c in wasters):
         raise ValueError("the headline says every reply ran to the end, and one did not")
-    stream = s["gateways"]["streaming"]
-    runs = env["runs_per_cell"]
     confirmed = real["verdict"] == "confirmed"
+    first, last = env["hang_up_window_s"]
     return {
-        "wastes": count["wastes"],
+        "wastes": count["never stops"],
         "scored": count["scored"],
-        "stream_wastes": stream["wastes"],
-        "extra": f"{extra:g}",
+        "extra": f"{min(c['median'] for c in wasters):g}",
         "tokens": env["tokens"],
         "ms": f"{env['interval_s'] * 1000:g}",
-        "after": f"{env['hang_up_window_s'][0]:g}",
-        "after_end": f"{env['hang_up_window_s'][1]:g}",
+        "after": f"{first:g}",
+        "after_end": f"{last:g}",
         "silent": env["silent_tokens"],
-        "runs": runs,
-        "runs_total": runs * 3,
+        "runs": env["runs_per_cell"],
+        "runs_total": env["runs_per_cell"] * 3,
+        "starts": env["starts"],
+        "warm": env["warm_up_requests"],
         "date": env["date"],
         "hardware": env["hardware"],
         "os": env["os"],
@@ -67,13 +66,13 @@ def _facts(s: dict, real: dict) -> dict:
 def _bar(path: dict, mode: str, tokens: int) -> str:
     c = path["modes"][mode]
     if not c["n"]:
-        return "<td>failed</td>"
-    width = max(0.0, min(100.0, 100 * c["median"] / tokens))
+        return "<td>not measured</td>"
+    width = min(100.0, 100 * c["median"] / tokens)
     tip = f"The whole reply was written in {c['ran_to_end']} of {c['n']} runs"
     return (
         f'<td title="{tip}"><span class="v">{c["median"]:g}</span>'
         f'<span class="track"><span class="bar" style="width:{width:.1f}%"></span></span>'
-        f'<span class="r">{c["min"]:g} to {c["max"]:g}</span></td>'
+        f'<span class="r">{c["verdict"]}, {c["min"]} to {c["max"]}</span></td>'
     )
 
 
@@ -96,7 +95,7 @@ def _rows(s: dict, kinds: tuple[str, ...]) -> str:
 def _restart_cell(path: dict | None) -> str:
     if not path:
         return "not tested"
-    return f"{path['starts_that_leaked']} of {path['starts']}"
+    return f"{path['starts_that_ran_on']} of {path['starts']}"
 
 
 def _fix_rows(s: dict, restarts: dict) -> str:
@@ -120,18 +119,23 @@ def _fix_rows(s: dict, restarts: dict) -> str:
 def _restart_note(restarts: dict) -> str:
     """One sentence on the paths that stop by default, and which paths leaked after a restart."""
     paths = restarts["paths"].values()
-    leaky = [p for p in paths if p["starts_that_leaked"]]
-    clean = [p for p in paths if not p["starts_that_leaked"]]
-    text = f"{next(iter(paths))['starts']} fresh starts each, 6 hang-ups right after every start. "
+    leaky = [p for p in paths if p["starts_that_ran_on"]]
+    clean = [p for p in paths if not p["starts_that_ran_on"]]
+    starts = next(iter(paths))["starts"]
+    text = f"{starts} cold starts each, with 6 hang-ups as the first real requests. "
     if leaky:
         parts = (
-            f"{p['label']}: {p['runs_that_leaked']} of {p['runs']} hang-ups ran to the end, "
-            f"in {p['starts_that_leaked']} of {p['starts']} starts"
+            f"{p['label']}: {p['runs_that_ran_on']} of {p['runs']} hang-ups ran to the end, "
+            f"in {p['starts_that_ran_on']} of {p['starts']} starts"
             for p in leaky
         )
         text += "; ".join(parts) + ". "
     if clean:
-        text += "Never ran to the end: " + ", ".join(p["label"] for p in clean) + "."
+        text += (
+            f"No reply ran to the end in {starts} starts: "
+            + ", ".join(p["label"] for p in clean)
+            + "."
+        )
     return text.strip()
 
 
@@ -155,12 +159,16 @@ def render_page(s: dict, real: dict, restarts: dict) -> str:
     )
 
 
+def _cell_text(c: dict) -> str:
+    return f"{_range(c)}, {c['verdict']}" if c["n"] else "not measured"
+
+
 def render_readme_block(s: dict, real: dict, restarts: dict) -> str:
     f = _facts(s, real)
     lines = [
         f"**{f['wastes']} of {f['scored']} self-hosted AI gateways let the model keep writing "
         f"after the caller hung up on a non-streaming request.** All {f['tokens']} tokens were "
-        f"written, a median of {f['extra']} of them after the caller had gone.",
+        f"written, a median of at least {f['extra']} of them after the caller had gone.",
         "",
         f"The caller leaves after {f['after']} to {f['after_end']} seconds. Tokens written after "
         "that: median (min to max).",
@@ -170,18 +178,19 @@ def render_readme_block(s: dict, real: dict, restarts: dict) -> str:
     ]
     for p in s["paths"]:
         cells = (
-            [_range(p["modes"][m]) if p["modes"][m]["n"] else "failed" for m in MODE_TITLES]
+            [_cell_text(p["modes"][m]) for m in MODE_TITLES]
             if p["status"] == "scored"
             else [f"not measured: {p['reason']}", "", ""]
         )
         lines.append(f"| {p['label']} | {p['version']} | " + " | ".join(cells) + " |")
     lines += [
         "",
-        f"{f['runs_total']} runs per cell ({f['runs']} for each of 3 ways to leave), {f['date']}, "
+        f"{f['runs_total']} runs per cell over {f['starts']} container starts, after a warm-up. "
+        f"{f['date']}, "
         f"{f['hardware']}, Docker {f['docker']}. Default settings, except the rows named "
         '"with ...", which show one setting changed.',
         "",
-        f"**Right after a restart:** {_restart_note(restarts)}",
+        f"**First requests after a restart:** {_restart_note(restarts)}",
         "",
         f"**{f['real_wording']}** (llama.cpp, Qwen2.5 0.5B, not streaming). Tokens written after "
         "the hang-up:",

@@ -15,6 +15,7 @@ from aiohttp import web
 
 TOKENS = 100
 INTERVAL_S = 0.05
+MAX_TOKENS = 1000
 
 
 @dataclass
@@ -63,7 +64,7 @@ class FakeModel:
         found = re.search(r"hangup-run:([\w.+-]+) silent=(\d+) tokens=(\d+)", raw)
         if not found:
             return web.json_response({"error": {"message": "no run id in prompt"}}, status=400)
-        run, silent, tokens = found[1], int(found[2]), int(found[3])
+        run, silent, tokens = found[1], int(found[2]), min(int(found[3]), MAX_TOKENS)
         call = Call(run, bool(body.get("stream")), time.monotonic())
         self.calls.setdefault(run, []).append(call)
         try:

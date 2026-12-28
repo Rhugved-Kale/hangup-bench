@@ -4,6 +4,9 @@ close    raw socket closed by hand, no HTTP library involved
 timeout  OpenAI SDK request timeout. On a stream the SDK timeout restarts with every chunk and
          never fires, so a total deadline (`asyncio.timeout`) is used there instead
 cancel   the task awaiting the OpenAI SDK is cancelled, as web frameworks do on Stop
+
+On the network all three look the same: the client closes the connection. They check that common
+client code really does close it, and are not three independent kinds of hang-up.
 """
 
 import asyncio
@@ -15,6 +18,13 @@ from urllib.parse import urlsplit
 import openai
 
 EXITS = ("close", "timeout", "cancel")
+
+
+class BadReply(Exception):
+    """The server answered with something that is not a chat completion."""
+
+
+REPLY_ERRORS = (openai.OpenAIError, OSError, BadReply)
 
 
 @dataclass
@@ -44,7 +54,7 @@ async def hang_up(ep: Endpoint, prompt: str, stream: bool, exit: str, after: flo
     how = {"close": _close, "timeout": _timeout, "cancel": _cancel}[exit]
     try:
         return await how(ep, prompt, stream, after)
-    except (openai.OpenAIError, OSError) as e:
+    except REPLY_ERRORS as e:
         return Outcome(error=f"{type(e).__name__}: {e}"[:300])
 
 
@@ -64,7 +74,10 @@ async def _sdk_call(sdk, ep: Endpoint, prompt: str, stream: bool) -> str:
     limit = {"max_tokens": ep.max_tokens} if ep.max_tokens else {}
     if not stream:
         reply = await sdk.chat.completions.create(model=ep.model, messages=messages, **limit)
-        return reply.choices[0].message.content or ""
+        try:
+            return reply.choices[0].message.content or ""
+        except (AttributeError, IndexError, TypeError) as e:
+            raise BadReply(f"not a chat completion: {str(reply)[:200]}") from e
     parts = []
     async with await sdk.chat.completions.create(
         model=ep.model, messages=messages, stream=True, **limit

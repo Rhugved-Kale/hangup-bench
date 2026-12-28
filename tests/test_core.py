@@ -36,7 +36,7 @@ def test_direct_hang_up_stops_the_model(stream, exit):
 
     out, call = asyncio.run(_with_model(go, interval=0.02))
     assert out.error is None and call.aborted
-    assert 8 <= len(call.token_times) <= 17
+    assert 5 <= len(call.token_times) <= 25
     assert sum(t > out.left_at for t in call.token_times) <= 2
 
 

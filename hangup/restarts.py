@@ -1,21 +1,21 @@
-"""Start a path many times and hang up right away each time.
+"""Hang up on the very first requests after a container starts, many times over.
 
-One long run measures one start of a container. A setting can look perfect there and still let the
-first replies after a start run to the end, so paths that stop are measured across fresh starts.
+The main measurement warms every path up first. A gateway can stop cleanly once warm and still let
+the first replies after a start run to the end, so paths that stop are also measured cold.
 """
 
 import asyncio
 import json
-import sys
+import shutil
 from pathlib import Path
 
-from hangup.model import TOKENS, FakeModel
-from hangup.runner import MODEL_PORT, environment, measure
+from hangup.runner import docker, environment, fake_model, measure, write_record
+from hangup.stats import ran_to_end
 from hangup.targets import ALL
 
 OUT = Path("results/restarts")
-STARTS = 10
-RUNS = 2  # per exit, so 6 hang-ups per start, all at once
+STARTS = 20
+RUNS = 2  # per exit, so 6 hang-ups per start
 PATHS = (
     "bifrost",
     "higress",
@@ -32,34 +32,29 @@ PATHS = (
 )
 
 
-async def _run(paths: tuple[str, ...]) -> None:
-    model = FakeModel()
-    await model.start("127.0.0.1" if sys.platform == "darwin" else "0.0.0.0", MODEL_PORT)
-    try:
-        for name in paths:
+async def _run() -> None:
+    async with fake_model() as model:
+        for name in PATHS:
             starts = []
             for _ in range(STARTS):
-                r = await measure(model, ALL[name], ["non-streaming"], RUNS, OUT / ".work")
+                work = OUT / ".work"
+                r = await measure(model, ALL[name], ["non-streaming"], RUNS, work, warm=False)
                 starts.append({k: r[k] for k in ("status", "reason", "runs") if k in r})
             record = {"target": name, "label": ALL[name].label, "starts": starts}
-            text = json.dumps(record, separators=(",", ":")).replace('{"mode"', '\n{"mode"')
-            (OUT / f"{name}.json").write_text(text + "\n")
+            write_record(OUT / f"{name}.json", record)
             print(ALL[name].label, _summary(record), flush=True)
-    finally:
-        await model.stop()
 
 
 def _summary(record: dict) -> dict:
     good = [s["runs"] for s in record["starts"] if s["status"] == "scored"]
-    leaks = [[r["tokens"] >= TOKENS for r in runs if r["error"] is None] for runs in good]
+    ends = [[ran_to_end(r) for r in runs if r["error"] is None] for runs in good]
     return {
         "target": record["target"],
         "label": record["label"],
         "starts": len(good),
-        "failed_starts": len(record["starts"]) - len(good),
-        "starts_that_leaked": sum(any(x) for x in leaks),
-        "runs": sum(len(x) for x in leaks),
-        "runs_that_leaked": sum(sum(x) for x in leaks),
+        "starts_that_ran_on": sum(any(x) for x in ends),
+        "runs": sum(len(x) for x in ends),
+        "runs_that_ran_on": sum(sum(x) for x in ends),
     }
 
 
@@ -69,17 +64,20 @@ def summarise() -> dict:
 
 
 def run() -> int:
+    docker("version")
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "env.json").write_text(json.dumps(environment(RUNS), indent=2) + "\n")
-    asyncio.run(_run(PATHS))
+    asyncio.run(_run())
+    shutil.rmtree(OUT / ".work", ignore_errors=True)
+    env = environment(RUNS) | {"starts": STARTS, "warm_up_requests": 0}
+    (OUT / "env.json").write_text(json.dumps(env, indent=2) + "\n")
     (OUT / "summary.json").write_text(json.dumps(summarise(), indent=2) + "\n")
-    return 0
+    return check()
 
 
 def check() -> int:
     s = summarise()
-    bad = [n for n, p in s["paths"].items() if p["starts"] != STARTS or p["runs"] != 6 * STARTS]
+    bad = [n for n, p in s["paths"].items() if (p["starts"], p["runs"]) != (STARTS, 6 * STARTS)]
     if json.loads((OUT / "summary.json").read_text()) != s:
         bad.append("summary.json is stale")
-    print(f"FAIL restarts: {bad}" if bad else f"OK restarts: {STARTS} fresh starts per path")
+    print(f"FAIL restarts: {bad}" if bad else f"OK restarts: {STARTS} cold starts per path")
     return 1 if bad else 0

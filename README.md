@@ -28,12 +28,12 @@ downloads and prints `Main effect reproduced`.
 
 | Command | What it does |
 |---|---|
-| `uv run hangup run` | Measures every path and saves raw results. About 40 minutes and 8 GB of images |
-| `uv run hangup run --targets kong,kong+fix --runs 5 --out .work/kong` | Measures only some paths |
+| `uv run hangup run` | Measures every path and saves raw results. About 90 minutes and 15 GB of images |
+| `uv run hangup run --targets kong,kong+fix --runs 6` | Measures only some paths, saved in `.work/custom` |
 | `uv run hangup verify` | Checks controls, run counts, pinned versions, and rebuilds the summary from raw data |
 | `uv run hangup site` | Rebuilds the page and the tables above. Add `--check` to only compare |
-| `uv run hangup real` | Repeats a subset with llama.cpp. Downloads a 0.5 GB model |
-| `uv run hangup restarts` | Repeats hang-ups right after 10 fresh starts of each path that stops. About 50 minutes |
+| `uv run hangup real` | Repeats a subset with llama.cpp. Downloads a 0.5 GB model. About 15 minutes |
+| `uv run hangup restarts` | Hangs up on the first requests after 20 cold starts of each path that stops. About 75 minutes |
 | `scripts/verify.sh` | Everything above that needs no long run, plus tests, lint and a clean install |
 
 Port 18180 on your machine must be free. The fake model uses it. Your own gateway can be added as one entry in
@@ -47,7 +47,8 @@ caller (leaves after 1 to 2 s)  ->  gateway in Docker  ->  fake model (counts to
 
 - **Extra tokens** = tokens the model wrote after the caller left. With no gateway that is 0 or 1. A hang-up that came
   before the request reached the model counts as a failed run, never as a good one.
-- The caller leaves in three ways: a closed socket, a client timeout, and a cancelled task.
+- The caller leaves by closing the socket, by a client timeout, or by cancelling the task. All three look the same on the
+  network, so they check client code and are not independent kinds of hang-up.
 - **Controls.** A caller who stays must get the full reply from exactly one model call, or the path is "not measured",
   never "good". A plain TCP relay in Docker must add nothing, or Docker would be to blame.
 - Raw data for every run is in [`results/`](results). Method choices, and the arguments against them, are in

@@ -52,7 +52,7 @@ New API, GPT-Load and AxonHub mark a release candidate as their latest release, 
 ## 5. Kill test for HangUp: continue
 3 runs per exit, non-streaming: 5 of 8 gateways wrote about 81 tokens nobody would read (LiteLLM, New API, Kong, APISIX, Portkey). Bifrost, Higress and agentgateway stopped. The rule needed 2 of 5. Raw data in `results/kill-test/hangup/`; prior art in `results/kill-test/hangup-prior-art.json`. Recheck with `uv run hangup kill-test --check`.
 
-## 6. What counts as "wastes" (fixed before the 30-run measurement)
+## 6. What counts as "wastes" (first version, replaced by decision 14)
 A path *wastes* in a mode if its median is 10 or more extra tokens (half a second of writing). It *sometimes* wastes if only its maximum is. Timing noise is 1 to 2 tokens. The median and the full range are always shown, so a reader can apply another threshold.
 
 ## 7. A third mode: streaming, leaving before the first visible token
@@ -71,14 +71,14 @@ Tested only where a setting was found: LiteLLM `cancel_on_disconnect` (documente
 1. The small model sampled randomly and often ended its reply by itself, sometimes before the caller left. Only 10 to 14 of 15 runs per path were usable.
 2. The caller left after 1.0 s, and llama.cpp looks for a closed connection about once a second, so runs landed on either side of that check, even with no gateway.
 
-**Change.** The engine runs with `--ignore-eos --temp 0`, so every reply has the same length, and the caller leaves after 1.5 s. The pass rule was made stricter (all 15 runs must be usable) and its thresholds were not changed.
+**Change.** The engine runs with `--ignore-eos --temp 0`, so every reply has the same length, and the caller leaves at spread moments (see decision 11). The pass rule was made stricter (all 15 runs must be usable) and its thresholds were not changed.
 
 ## 11. Hang-up times are spread out (this replaced a full measurement)
 **What went wrong.** The first 30-run measurement always hung up after exactly 1.0 s, and gave Bifrost a median of 0 extra tokens. Bifrost looks for a dead caller every 0.5 s, so 1.0 s fell exactly on a check. Trying 0.8 to 1.6 s showed a saw-tooth from 0 to 11 extra tokens. The clean result was luck.
 
-**Choice.** Callers leave at evenly spread moments between 1 and 2 s, and each run is compared with a direct run that left at the same moment. Everything was measured again. The first data set is kept in `results/attempts/fixed-hang-up-time`. The gateways that waste did not change.
+**Choice.** Callers leave at evenly spread moments between 1 and 2 s. Everything was measured again. The first data set is kept in `results/attempts/fixed-hang-up-time`. The gateways that waste did not change.
 
-**Also.** "10 or more extra tokens" mixes two things: noticing half a second late, and never noticing. Results now also count the runs where the whole reply was written, and the restart test uses that count. The verdict thresholds from decision 6 are unchanged.
+**Also.** "10 or more extra tokens" mixes two things: noticing half a second late, and never noticing. Results now also count the runs where the whole reply was written, and the restart test uses that count. (Decision 14 replaced the verdicts.)
 
 ## 12. Count tokens after the hang-up, and refuse runs that never reached the model
 **What went wrong.** The metric was "tokens through the gateway minus tokens with no gateway". OmniRoute scored minus 22. It queues requests, so at 10 in parallel many callers left before the model was called at all. A slow start looked like a good stop.
@@ -90,3 +90,13 @@ Tested only where a setting was found: LiteLLM `cancel_on_disconnect` (documente
 
 ## 13. The original claim did not hold
 The claim was that *most* self-hosted gateways keep generating after a non-streaming hang-up. With the selection rule applied in full, 6 of 15 do. It is common, and it includes several of the most popular projects, but it is not "most". The page says so.
+
+## 14. Changes after a hostile review of the method, made before the final measurement
+The reviewer re-ran everything and got the same non-streaming result (6 of 15), but showed four real problems.
+
+1. **Verdicts.** A cut-off of 10 tokens put Bifrost (0 to 11, it checks every 0.5 s) on the edge, and gave the same word to a gateway that never stops and one that stops at the next visible token. How late the second kind stops depends only on how long the fake model stays silent. Verdicts now rest on whether the whole reply was written: *never stops*, *sometimes runs on*, *stops late*, *stops*. The non-streaming headline is the same under both schemes.
+2. **Warm and cold were mixed.** Kong's setting leaks on cold starts and not after a warm-up. The main test now warms every path up equally (60 requests), shuffles the order, and spreads runs over 3 container starts. `hangup restarts` tests cold starts only.
+3. **Three ways to leave are one on the network.** All close the connection the same way. The page says so, and does not present them as independent samples.
+4. **`verify` accepted false data.** Every token time is now saved and the main number is recomputed from them. Paths, versions, images and settings must match `targets.py`, and both controls must stop at once.
+
+**Best argument against.** Changing verdicts late can look like steering. The raw data, the old rule (decision 6) and the reason are all here, so a reader can apply the old rule.

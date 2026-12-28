@@ -46,7 +46,7 @@ li { max-width:44rem; margin:.3rem 0; }
 <main>
 <h1>$wastes of $scored self-hosted AI gateways let the model keep writing after you hang up</h1>
 <p>You press Stop. Your app closes the connection. With no gateway, the model stops. Through $wastes of the
-$scored gateways tested, a non-streaming request ran to the end every time: all $tokens tokens, a median of
+$scored gateways tested, a non-streaming request ran to the end every time: all $tokens tokens, a median of at least
 <strong>$extra</strong> of them after the caller had gone. Nobody reads them, but the model's hardware still did the work.</p>
 
 <div class="card" aria-label="Replay of the measurement">
@@ -57,9 +57,10 @@ $scored gateways tested, a non-streaming request ran to the end every time: all 
 </div>
 
 <h2>Extra tokens written after the caller left</h2>
-<p class="sub">Median, with the full range below it. $runs_total runs per cell. The bar shows the median out of $tokens tokens. Default settings.</p>
+<p class="sub">Median, then the verdict and the full range. $runs_total runs per cell over $starts container starts. The
+bar shows the median out of $tokens tokens. Default settings.</p>
 <div class="card"><table>
-<thead><tr><th>Path</th><th>Not streaming</th><th>Streaming</th><th>Streaming, left before the first visible token</th></tr></thead>
+<thead><tr><th>Path</th><th>Not streaming</th><th>Streaming</th><th>Streaming, left while the model was still thinking</th></tr></thead>
 <tbody>
 $rows
 </tbody></table></div>
@@ -69,12 +70,11 @@ $rows
 two are a generic nginx directive, which neither project recommends for this; test it before relying on it.
 No such setting was found for New API, Portkey or 9router. A request timeout only caps the waste, and also cuts off callers who stay.</p>
 <div class="card"><table>
-<thead><tr><th>Gateway</th><th>Setting</th><th>Extra tokens before</th><th>After</th><th>Runs that still ran to the end</th><th>Fresh starts where one did</th></tr></thead>
+<thead><tr><th>Gateway</th><th>Setting</th><th>Extra tokens before</th><th>After</th><th>Runs that still ran to the end</th><th>Cold starts where one did</th></tr></thead>
 <tbody>
 $fix_rows
 </tbody></table></div>
-<p class="sub">Last column: a long run covers one start of a container, so the stopping paths were also restarted many
-times. $restart_note</p>
+<p class="sub">Last column: the main test warms each gateway up first, so paths that stop were also tested cold. $restart_note</p>
 
 <h2>$real_wording</h2>
 <p>The same non-streaming hang-up with llama.cpp's server running Qwen2.5 0.5B in place of the fake model. The engine's
@@ -88,9 +88,16 @@ $real_rows
 <h2>How it was measured</h2>
 <ul>
 <li>A fake model writes $tokens tokens, one every $ms ms, counts each one, and stops as soon as its caller disconnects.</li>
-<li>The caller leaves after $after to $after_end seconds, at evenly spread moments, in three ways: closed socket, client timeout, cancelled task. Each is run $runs times per mode.</li>
+<li>The caller leaves after $after to $after_end seconds, at evenly spread moments: by closing the socket, by a
+client timeout, or by cancelling the task, $runs times each. All three look the same on the network, so they check client
+code and are not independent kinds of hang-up.</li>
 <li>Extra tokens = tokens the model wrote after the caller left. A hang-up that came before the request reached the model is not counted as a good result; it is a failed run.</li>
-<li>In the last column the first $silent tokens are hidden from the caller, like a model that is thinking.</li>
+<li>In the last column the first $silent tokens are hidden from the caller, like a model that is thinking. A gateway that only
+notices when it next writes will "stop late" there, and how late depends on how long the model stays silent.</li>
+<li>Verdicts: <em>never stops</em> means the whole reply was written in more than half the runs, <em>stops late</em> means
+3 or more extra tokens at least once but never the whole reply.</li>
+<li>Each start is warmed up with $warm requests. The order of runs is shuffled. OmniRoute queues requests, so it is
+measured one request at a time.</li>
 <li>Controls: a caller who stays gets all $tokens tokens on every path, and a plain TCP relay in Docker adds none, so Docker is not the cause.</li>
 <li>Gateways were chosen by a rule fixed in advance: open source, mainly a gateway, 5,000+ GitHub stars, stable release in the last 12 months, runs locally with no account.</li>
 <li>Measured on $date. $hardware, $os, Docker $docker, aiohttp $aiohttp, openai $openai.</li>
@@ -121,7 +128,7 @@ leaving before the first visible token, $scored gateways, the settings that fix 
 <h2>Reproduce it</h2>
 <pre>git clone $repo hangup && cd hangup
 uv run hangup quick     # two small gateways, about two minutes
-uv run hangup run       # everything, about 40 minutes</pre>
+uv run hangup run       # everything, about 90 minutes</pre>
 <p class="sub">Needs <a href="https://docs.astral.sh/uv/">uv</a> and Docker. <a href="$repo">Code and raw data</a>.</p>
 </main>
 <script>
