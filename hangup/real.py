@@ -129,7 +129,8 @@ async def _run(model_file: Path) -> list[dict]:
 def summarise(raw: dict) -> dict:
     paths = []
     for p in raw["paths"]:
-        left = [r for r in p["runs"] if r["exit"] != "stay" and r["error"] is None]
+        hang_ups = [r for r in p["runs"] if r["exit"] != "stay" and r["error"] is None]
+        left = [r for r in hang_ups if r["tokens_at_hang_up"]]  # 0: never reached the engine
         after = [r["tokens"] - r["tokens_at_hang_up"] for r in left]
         paths.append(
             {

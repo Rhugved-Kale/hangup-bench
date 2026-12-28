@@ -21,7 +21,7 @@ Closest published measurements found:
 - [New Runtime, 22 Dec 2026](https://newruntime.com/tested/llm-gateway-failures-2026-12/): LiteLLM, Bifrost, Portkey and agentgateway, fake provider, one *streaming* hang-up case, 3 runs. A later review found this one; the first search missed it.
 - [Sorami, 20 Oct 2026](https://sorami.com.au/research/llm-tokens-after-cancel/): LiteLLM and Bifrost, real vLLM and SGLang, *streaming* only.
 
-Neither tests non-streaming requests, so the rule (stop if a published non-streaming comparison covers 5 or more gateways) is not met. Both serve as cross-checks for the streaming numbers here. New here: non-streaming requests, leaving before the first visible token, more gateways, settings that help, and behaviour after a restart.
+(A third, larger one was found later: see decision 17.) Neither tests non-streaming requests, so the rule (stop if a published non-streaming comparison covers 5 or more gateways) is not met. Both serve as cross-checks for the streaming numbers here. What this project adds is listed in decision 17.
 
 ## 3. Which gateways
 **Rule, fixed before measuring:** open source, primarily an API or AI gateway, 5,000+ GitHub stars, stable release in the last 12 months, not archived, runs on a laptop from a public image without an account.
@@ -123,6 +123,22 @@ A second independent recomputation from the raw files matched every published nu
 
 - **Selection.** The page said the rule was fixed in advance. One condition (no external database or Redis) was added later and leaves out five projects. If all five were tested, the count could be anywhere from 7 to 12 of 23. The page and README now say so.
 - **Non-default conditions.** Bifrost ran with `enforce_auth_on_inference: false`, because its key check needs a separate setup step. FreeLLMAPI ran with a higher request limit. Both are now named next to the results.
-- **Real engine.** It ran four times. Attempt 1 is in decision 10. Attempts 2 and 3 were replaced because paths were added or 9router changed version; all three later runs say "confirmed". All are in `results/real/`. The column "engine kept busy" was removed: its median for one path moved between 4.9 and 7.5 s from run to run. The raw values stay in the files. The test covers 4 of the 7 gateways that never stop.
+- **Real engine.** It ran four times. Attempt 1 is in decision 10. Attempts 2 and 3 were replaced because paths were added or 9router changed version; all three later runs say "confirmed". All are in `results/real/`. The column "engine kept busy" was removed: its median for one path moved between 4.8 and 7.5 s from run to run. The raw values stay in the files. The test covers 4 of the 7 gateways that never stop.
 - **Cold starts.** All 20 starts of a path use the same shuffled order of requests. Versions and image digests were added to those files afterwards, from the pinned list that was used to run them.
 - **Trials without saved raw data:** the minus 22 of OmniRoute (decision 12), the range that revealed Bifrost's timer (decision 11), and the six extra Kong starts (decision 9). They led to better methods, and no published number depends on them.
+- **A smaller stall was kept.** One Higress run with 2 extra tokens shows the same bunching as the agentgateway stall, but its caller left only 72 ms late, inside the 100 ms limit. The verdict is the same with or without it.
+
+## 17. A project with the same name and question was published hours earlier
+**Evidence.** [openbenchwork/hangup](https://github.com/openbenchwork/hangup) became public on 27 Dec 2026 at 19:26 UTC. The first commit here is from 21:54 UTC. It was found only in the third review, after the results here were complete. It covers non-streaming hang-ups for LiteLLM, MLflow, Portkey, Bifrost, Envoy, nginx and Traefik.
+
+**Does the stop rule apply?** The rule: stop if a published comparison covers 5 or more self-hosted gateways for non-streaming hang-ups.
+- **Yes**, if every product it calls an "LLM gateway" counts: 7.
+- **No**, under the selection already recorded here (decision 3, "primarily an API or AI gateway"): 3, or 4 with MLflow. Envoy, nginx and Traefik are general proxies. Traefik and MLflow had been excluded here on that ground (decision 3) before this project was found.
+
+**Options.** (1) Stop, and keep the results as a write-up. (2) Continue, claiming nothing the other project already shows. **Choice: 2**, because the definition predates the evidence.
+
+**Best argument against.** Decision 1 refused a similar argument ("CLIs are not frameworks"). The difference is that no definition had been written there. Also, Kong and APISIX count here as API gateways, so Traefik arguably should too, and with MLflow that makes 5. A strict reader can fairly disagree, so `hangup kill-test` prints both counts.
+
+**Changed.** The claims that non-streaming tests and LiteLLM's setting are new were wrong and are gone. What remains new, as far as the searches show: 15 more gateways, the nginx setting on Kong and APISIX, leaving before the first visible token, cold starts, and non-streaming hang-ups on a real engine.
+
+**What would change it.** A decision that 15 more gateways and the extra tests are not enough to justify a second project. Contributing them to the other project would then be the better use.

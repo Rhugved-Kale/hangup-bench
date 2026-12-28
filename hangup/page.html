@@ -60,7 +60,8 @@ When streaming, only $wastes_streaming of $scored never stopped.</p>
 <h2>Extra tokens written after the caller left</h2>
 <p class="sub">Median, then the verdict and the full range. $runs_total runs per cell over $starts container starts. The
 bar shows the median out of $tokens tokens. Minimal configuration with
-default settings, except that FreeLLMAPI's request limit was raised and Bifrost's key check was off.</p>
+default settings, except that FreeLLMAPI's request limit was raised and Bifrost's key check was off. Up to 10 requests
+at once, except OmniRoute, which queues and got one at a time.</p>
 <div class="card"><table>
 <thead><tr><th>Path</th><th>Not streaming</th><th>Streaming</th><th>Streaming, left while the model was still thinking</th></tr></thead>
 <tbody>
@@ -128,8 +129,11 @@ unless
 <a href="https://github.com/apache/apisix/pull/13254">#13254</a>.
 <a href="https://newruntime.com/tested/llm-gateway-failures-2026-12/">New Runtime</a> tested a streaming hang-up on
 LiteLLM, Bifrost, Portkey and agentgateway, and <a href="https://sorami.com.au/research/llm-tokens-after-cancel/">Sorami</a>
-measured streaming cancels through LiteLLM and Bifrost on real vLLM and SGLang. New here: non-streaming requests,
-leaving before the first visible token, $scored gateways, settings that help, and behaviour after a restart.</p>
+measured streaming cancels through LiteLLM and Bifrost on real vLLM and SGLang. </p>
+<p><a href="https://github.com/openbenchwork/hangup">openbenchwork/hangup</a>, an unrelated project with the same name, was
+published a few hours before this work began. It asks the same question for LiteLLM, MLflow, Portkey, Bifrost, Envoy, nginx and
+Traefik, streaming and not. Where the two overlap they agree. What this project adds: 15 more gateways, the nginx
+setting on Kong and APISIX, leaving before the first visible token, cold starts, and non-streaming hang-ups on a real engine.</p>
 
 <h2>Reproduce it</h2>
 <pre>git clone $repo hangup && cd hangup

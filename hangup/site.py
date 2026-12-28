@@ -123,7 +123,7 @@ def _restart_note(restarts: dict) -> str:
     leaky = [p for p in paths if p["starts_that_ran_on"]]
     clean = [p for p in paths if not p["starts_that_ran_on"]]
     starts = next(iter(paths))["starts"]
-    text = f"{starts} cold starts each, with 6 hang-ups as the first real requests. "
+    text = f"{starts} cold starts each, with 6 non-streaming hang-ups as the first requests. "
     if leaky:
         parts = (
             f"{p['label']}: {p['runs_that_ran_on']} of {p['runs']} hang-ups ran to the end, "
@@ -193,8 +193,8 @@ def render_readme_block(s: dict, real: dict, restarts: dict) -> str:
         f"{f['date']}, "
         f"{f['hardware']}, Docker {f['docker']}. Minimal configuration with default "
         "settings, except: rows named *with ...* change one setting, FreeLLMAPI's request limit "
-        "was raised, Bifrost's key check was off, and OmniRoute, which queues, got one request at "
-        "a time.",
+        "was raised, Bifrost's key check was off, and up to 10 requests ran at "
+        "once, except on OmniRoute, which queues and got one at a time.",
         "",
         "The settings: "
         + "; ".join(

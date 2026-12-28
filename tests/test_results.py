@@ -232,6 +232,10 @@ def _real(after, n=real.REPS):
 def test_real_verdict_needs_every_path_to_agree_and_every_run():
     assert real.summarise(_real(after=3))["verdict"] == "confirmed"
     assert real.summarise(_real(after=300))["verdict"] == "not confirmed"
+    never_reached = _real(after=3)
+    for r in never_reached["paths"][3]["runs"][1:]:
+        r |= {"tokens": 0, "tokens_at_hang_up": 0}
+    assert real.summarise(never_reached)["verdict"] == "not confirmed"
     assert real.summarise(_real(after=3, n=real.REPS - 1))["verdict"] == "not confirmed"
 
 

@@ -1,8 +1,30 @@
 {
   "idea": "HangUp: tokens written after the caller hangs up, per self-hosted gateway",
   "rule": "stop if a published comparison already covers 5 or more gateways for non-streaming hang-ups",
-  "checked": "2026-12-27",
+  "checked": "2026-12-28",
   "sources": [
+    {
+      "url": "https://github.com/openbenchwork/hangup",
+      "published": "2026-12-27",
+      "gateways": [
+        "LiteLLM 1.113.2",
+        "MLflow 3.16.0",
+        "Portkey 1.15.2",
+        "Bifrost 2.9.2"
+      ],
+      "gateways_non_streaming": [
+        "LiteLLM",
+        "MLflow",
+        "Portkey",
+        "Bifrost"
+      ],
+      "general_proxies_non_streaming": [
+        "Envoy",
+        "nginx",
+        "Traefik"
+      ],
+      "note": "Same question and method, 5 repeats, 18-token replies. Public about 2.5 hours before the first commit here; found in the third review. It calls all 7 LLM gateways."
+    },
     {
       "url": "https://newruntime.com/tested/llm-gateway-failures-2026-12/",
       "published": "2026-12-22",

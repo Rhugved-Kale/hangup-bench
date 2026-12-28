@@ -60,7 +60,8 @@ When streaming, only 1 of 18 never stopped.</p>
 <h2>Extra tokens written after the caller left</h2>
 <p class="sub">Median, then the verdict and the full range. 90 runs per cell over 3 container starts. The
 bar shows the median out of 100 tokens. Minimal configuration with
-default settings, except that FreeLLMAPI's request limit was raised and Bifrost's key check was off.</p>
+default settings, except that FreeLLMAPI's request limit was raised and Bifrost's key check was off. Up to 10 requests
+at once, except OmniRoute, which queues and got one at a time.</p>
 <div class="card"><table>
 <thead><tr><th>Path</th><th>Not streaming</th><th>Streaming</th><th>Streaming, left while the model was still thinking</th></tr></thead>
 <tbody>
@@ -97,7 +98,7 @@ No such setting was found for New API, Portkey, 9router or AIClient2API. A reque
 <tr><th scope="row">Kong</th><td><code>KONG_NGINX_PROXY_LUA_CHECK_CLIENT_ABORT=on</code></td><td>71 (61 to 81)</td><td>0 (0 to 1)</td><td>0 of 90</td><td>16 of 20</td></tr>
 <tr><th scope="row">APISIX</th><td><code>nginx_config.http_server_configuration_snippet: lua_check_client_abort on;</code></td><td>71 (61 to 81)</td><td>0 (0 to 1)</td><td>0 of 90</td><td>0 of 20</td></tr>
 </tbody></table></div>
-<p class="sub">Last column: the main test warms each gateway up first, so paths that stop were also tested cold. 20 cold starts each, with 6 hang-ups as the first real requests. Kong with lua_check_client_abort: 22 of 120 hang-ups ran to the end, in 16 of 20 starts. No reply ran to the end in 20 starts: Bifrost, Higress, agentgateway, OmniRoute, FreeLLMAPI, CLIProxyAPI, magpie, Claude Code Router, GPT-Load, Plano, AxonHub, LiteLLM with cancel_on_disconnect, APISIX with lua_check_client_abort.</p>
+<p class="sub">Last column: the main test warms each gateway up first, so paths that stop were also tested cold. 20 cold starts each, with 6 non-streaming hang-ups as the first requests. Kong with lua_check_client_abort: 22 of 120 hang-ups ran to the end, in 16 of 20 starts. No reply ran to the end in 20 starts: Bifrost, Higress, agentgateway, OmniRoute, FreeLLMAPI, CLIProxyAPI, magpie, Claude Code Router, GPT-Load, Plano, AxonHub, LiteLLM with cancel_on_disconnect, APISIX with lua_check_client_abort.</p>
 
 <h2>Confirmed on a real engine</h2>
 <p>The same non-streaming hang-up with llama.cpp's server running Qwen2.5 0.5B in place of the fake model. The engine's
@@ -157,8 +158,11 @@ unless
 <a href="https://github.com/apache/apisix/pull/13254">#13254</a>.
 <a href="https://newruntime.com/tested/llm-gateway-failures-2026-12/">New Runtime</a> tested a streaming hang-up on
 LiteLLM, Bifrost, Portkey and agentgateway, and <a href="https://sorami.com.au/research/llm-tokens-after-cancel/">Sorami</a>
-measured streaming cancels through LiteLLM and Bifrost on real vLLM and SGLang. New here: non-streaming requests,
-leaving before the first visible token, 18 gateways, settings that help, and behaviour after a restart.</p>
+measured streaming cancels through LiteLLM and Bifrost on real vLLM and SGLang. </p>
+<p><a href="https://github.com/openbenchwork/hangup">openbenchwork/hangup</a>, an unrelated project with the same name, was
+published a few hours before this work began. It asks the same question for LiteLLM, MLflow, Portkey, Bifrost, Envoy, nginx and
+Traefik, streaming and not. Where the two overlap they agree. What this project adds: 15 more gateways, the nginx
+setting on Kong and APISIX, leaving before the first visible token, cold starts, and non-streaming hang-ups on a real engine.</p>
 
 <h2>Reproduce it</h2>
 <pre>git clone https://github.com/Rhugved-Kale/hangup-bench hangup && cd hangup

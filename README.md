@@ -37,7 +37,7 @@ The caller leaves after 1 to 2 seconds. Tokens written after that: median (min t
 | Kong with lua_check_client_abort | 3.9.5 | 0 (0 to 1), stops once warm, **not after a restart** (see below) | 0 (0 to 1), stops | 0 (0 to 1), stops |
 | APISIX with lua_check_client_abort | 3.21.0 | 0 (0 to 1), stops | 0 (0 to 1), stops | 0 (0 to 0), stops |
 
-90 runs per cell over 3 container starts, after a warm-up. 2026-12-28, Apple M3, 8 cores, Docker 29.10.2. Minimal configuration with default settings, except: rows named *with ...* change one setting, FreeLLMAPI's request limit was raised, Bifrost's key check was off, and OmniRoute, which queues, got one request at a time.
+90 runs per cell over 3 container starts, after a warm-up. 2026-12-28, Apple M3, 8 cores, Docker 29.10.2. Minimal configuration with default settings, except: rows named *with ...* change one setting, FreeLLMAPI's request limit was raised, Bifrost's key check was off, and up to 10 requests ran at once, except on OmniRoute, which queues and got one at a time.
 
 The settings: LiteLLM `general_settings.cancel_on_disconnect: true`; Kong `KONG_NGINX_PROXY_LUA_CHECK_CLIENT_ABORT=on`; APISIX `nginx_config.http_server_configuration_snippet: lua_check_client_abort on;`.
 
@@ -45,7 +45,7 @@ The settings: LiteLLM `general_settings.cancel_on_disconnect: true`; Kong `KONG_
 
 Five projects that also fit the size rule were left out because they need an external database or Redis. That condition was added later (decision 3), so read the result as 7 of the 18 measured, not as a share of all gateways.
 
-**First requests after a restart:** 20 cold starts each, with 6 hang-ups as the first real requests. Kong with lua_check_client_abort: 22 of 120 hang-ups ran to the end, in 16 of 20 starts. No reply ran to the end in 20 starts: Bifrost, Higress, agentgateway, OmniRoute, FreeLLMAPI, CLIProxyAPI, magpie, Claude Code Router, GPT-Load, Plano, AxonHub, LiteLLM with cancel_on_disconnect, APISIX with lua_check_client_abort.
+**First requests after a restart:** 20 cold starts each, with 6 non-streaming hang-ups as the first requests. Kong with lua_check_client_abort: 22 of 120 hang-ups ran to the end, in 16 of 20 starts. No reply ran to the end in 20 starts: Bifrost, Higress, agentgateway, OmniRoute, FreeLLMAPI, CLIProxyAPI, magpie, Claude Code Router, GPT-Load, Plano, AxonHub, LiteLLM with cancel_on_disconnect, APISIX with lua_check_client_abort.
 
 **Confirmed on a real engine** for 4 of the 7 (llama.cpp, Qwen2.5 0.5B, not streaming). llama.cpp itself looks for a closed connection about once a second, so even with no gateway it writes some tokens after the hang-up:
 
@@ -130,10 +130,17 @@ People reported parts of this first: LiteLLM [#37140](https://github.com/BerriAI
 [#8809](https://github.com/QuantumNous/new-api/pull/8809), 9router
 [#5188](https://github.com/decolua/9router/issues/5188), and APISIX streaming, fixed in
 [#13254](https://github.com/apache/apisix/pull/13254).
+[openbenchwork/hangup](https://github.com/openbenchwork/hangup), an unrelated project with the same name, was published
+a few hours before this work began. It asks the same question with the same kind of fake model, for
+LiteLLM, MLflow, Portkey, Bifrost, Envoy, nginx and Traefik, streaming and not, and shows LiteLLM's setting working. Where
+the two overlap (LiteLLM, Portkey, Bifrost) they agree. It also tests chains of proxies and Anthropic-style requests,
+which this project does not.
+
 [New Runtime](https://newruntime.com/tested/llm-gateway-failures-2026-12/) tested a *streaming* hang-up on LiteLLM,
 Bifrost, Portkey and agentgateway, and [Sorami](https://sorami.com.au/research/llm-tokens-after-cancel/) measured
-*streaming* cancels through LiteLLM and Bifrost on real vLLM and SGLang. HangUp adds non-streaming requests, leaving
-before the first visible token, more gateways, settings that help, and behaviour after a restart.
+*streaming* cancels through LiteLLM and Bifrost on real vLLM and SGLang. What this
+project adds: 15 more gateways, the nginx setting on Kong and APISIX, leaving before the first visible token, cold
+starts, and non-streaming hang-ups on a real engine.
 
 The repository is named after an earlier idea that was dropped when published work already covered it. See decision 1 in
 [DECISIONS.md](DECISIONS.md).
