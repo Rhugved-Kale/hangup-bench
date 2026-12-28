@@ -105,7 +105,7 @@ def _fix_rows(s: dict, restarts: dict) -> str:
     for p in s["paths"]:
         if p["kind"] != "fix" or p["status"] != "scored":
             continue
-        before = by[p["target"].removesuffix("+fix")]["modes"]["non-streaming"]
+        before = by[ALL[p["target"]].base]["modes"]["non-streaming"]
         now = p["modes"]["non-streaming"]
         name = escape(p["label"].split(" with ")[0])
         out.append(
@@ -160,10 +160,10 @@ def render_readme_block(s: dict, real: dict, restarts: dict) -> str:
     lines = [
         f"**{f['wastes']} of {f['scored']} self-hosted AI gateways let the model keep writing "
         f"after the caller hung up on a non-streaming request.** All {f['tokens']} tokens were "
-        f"written, a median of {f['extra']} more than with no gateway.",
+        f"written, a median of {f['extra']} of them after the caller had gone.",
         "",
-        f"The caller leaves after {f['after']} to {f['after_end']} seconds. Extra tokens written, "
-        "compared with no gateway: median (min to max).",
+        f"The caller leaves after {f['after']} to {f['after_end']} seconds. Tokens written after "
+        "that: median (min to max).",
         "",
         "| Path | Version | " + " | ".join(MODE_TITLES.values()) + " |",
         "|---|---|---|---|---|",

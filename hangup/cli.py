@@ -19,7 +19,7 @@ QUICK = ("direct", "portkey", "agentgateway")  # one that wastes, one that stops
 
 def table(summary: dict) -> str:
     modes = summary["modes"]
-    lines = [f"{'extra tokens, median (min to max)':36}" + "".join(f"{m:>24}" for m in modes)]
+    lines = [f"{'tokens after leaving, median (range)':36}" + "".join(f"{m:>24}" for m in modes)]
     for p in summary["paths"]:
         cells = [p["reason"][:60]] if p["status"] == "invalid" else []
         for m in modes if not cells else ():

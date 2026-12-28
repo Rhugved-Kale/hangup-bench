@@ -33,7 +33,7 @@ downloads and prints `Main effect reproduced`.
 | `uv run hangup verify` | Checks controls, run counts, pinned versions, and rebuilds the summary from raw data |
 | `uv run hangup site` | Rebuilds the page and the tables above. Add `--check` to only compare |
 | `uv run hangup real` | Repeats a subset with llama.cpp. Downloads a 0.5 GB model |
-| `uv run hangup restarts` | Repeats hang-ups right after 20 fresh starts of each path that stops. About 25 minutes |
+| `uv run hangup restarts` | Repeats hang-ups right after 10 fresh starts of each path that stops. About 50 minutes |
 | `scripts/verify.sh` | Everything above that needs no long run, plus tests, lint and a clean install |
 
 Port 18180 on your machine must be free. The fake model uses it. Your own gateway can be added as one entry in
@@ -45,8 +45,8 @@ Port 18180 on your machine must be free. The fake model uses it. Your own gatewa
 caller (leaves after 1 to 2 s)  ->  gateway in Docker  ->  fake model (counts tokens, stops when disconnected)
 ```
 
-- **Extra tokens** = tokens written through the gateway, minus tokens written with no gateway when the caller
-  left at the same moment.
+- **Extra tokens** = tokens the model wrote after the caller left. With no gateway that is 0 or 1. A hang-up that came
+  before the request reached the model counts as a failed run, never as a good one.
 - The caller leaves in three ways: a closed socket, a client timeout, and a cancelled task.
 - **Controls.** A caller who stays must get the full reply from exactly one model call, or the path is "not measured",
   never "good". A plain TCP relay in Docker must add nothing, or Docker would be to blame.
@@ -58,6 +58,8 @@ caller (leaves after 1 to 2 s)  ->  gateway in Docker  ->  fake model (counts to
 - It shows what happens *if* a caller leaves, not how often that happens.
 - The waste is simply the rest of the reply. Longer replies waste more.
 - It matters for engines that stop when the connection closes. Some hosted providers bill the full reply anyway.
+- The model is reached over plain HTTP. Over HTTPS, LiteLLM's setting is reported to stop the model only after 30 s
+  ([#56017](https://github.com/BerriAI/litellm/issues/56017)). That was not tested here.
 - One version of each gateway, minimal configuration, one chat route. This is not a ranking of overall quality.
 - Finishing the reply can be deliberate, for example to log usage or fill a cache.
 
@@ -65,11 +67,14 @@ caller (leaves after 1 to 2 s)  ->  gateway in Docker  ->  fake model (counts to
 
 People reported parts of this first: LiteLLM [#37140](https://github.com/BerriAI/litellm/issues/37140) and
 [#58558](https://github.com/BerriAI/litellm/issues/58558), Portkey streaming
-[#1988](https://github.com/Portkey-AI/gateway/issues/1988), New API with a proposed fix in
+[#1988](https://github.com/Portkey-AI/gateway/issues/1988), New API
+[#8140](https://github.com/QuantumNous/new-api/issues/8140) with a proposed fix in
 [#3469](https://github.com/QuantumNous/new-api/pull/3469), and APISIX streaming, fixed in
 [#13254](https://github.com/apache/apisix/pull/13254).
-[Sorami](https://sorami.com.au/research/llm-tokens-after-cancel/) measured *streaming* cancels through LiteLLM and
-Bifrost on real vLLM and SGLang. HangUp adds the same test across many gateways, including non-streaming requests.
+[New Runtime](https://newruntime.com/tested/llm-gateway-failures-2026-12/) tested a *streaming* hang-up on LiteLLM,
+Bifrost, Portkey and agentgateway, and [Sorami](https://sorami.com.au/research/llm-tokens-after-cancel/) measured
+*streaming* cancels through LiteLLM and Bifrost on real vLLM and SGLang. HangUp adds non-streaming requests, leaving
+before the first visible token, more gateways, the settings that fix it, and behaviour after a restart.
 
 The repository is named after an earlier idea that was dropped when published work already covered it. See decision 1 in
 [DECISIONS.md](DECISIONS.md).

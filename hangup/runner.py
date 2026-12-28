@@ -32,7 +32,8 @@ MODES = {  # name -> (stream, silent tokens)
     "streaming-early": (True, SILENT),
 }
 READY_TIMEOUT_S = 180
-CONCURRENCY = 10
+TOO_EARLY = "the caller left before the request reached the model"
+MAX_TRIES = 5  # a run that ends TOO_EARLY says nothing, so it is repeated and the tries are saved
 
 
 class Invalid(Exception):
@@ -157,14 +158,16 @@ async def one_run(
     out = await hang_up(ep, prompt(run, silent), stream, exit, after)
     await _settle(model, run)
     calls = model.calls.pop(run, [])
-    left = out.left_at
+    left, error = out.left_at, out.error
+    if left and not any(c.started < left for c in calls):
+        error = TOO_EARLY
     return {
         "mode": mode,
         "exit": exit,
         "rep": rep,
         "after_s": after,
         "left_s": round(left - began, 4) if left else None,
-        "error": out.error,
+        "error": error,
         "tokens": sum(len(c.token_times) for c in calls),
         "tokens_after": sum(t > left for c in calls for t in c.token_times) if left else None,
         "calls": [
@@ -189,6 +192,7 @@ async def measure(model: FakeModel, target: Target, modes, runs: int, work: Path
         "image": target.image,
         "docs": target.docs,
         "setting": target.setting,
+        "concurrency": target.concurrency,
     }
     try:
         async with running(target, work) as ep:
@@ -196,15 +200,19 @@ async def measure(model: FakeModel, target: Target, modes, runs: int, work: Path
             for stream in sorted({MODES[m][0] for m in modes}):
                 key = "streaming" if stream else "non-streaming"
                 controls[key] = await control(model, ep, target.name, stream)
-            gate = asyncio.Semaphore(CONCURRENCY)
+            gate = asyncio.Semaphore(target.concurrency)
             rng = random.Random(target.name)
 
             async def job(mode, exit, rep, delay):
                 async with gate:
                     await asyncio.sleep(delay)  # spread starts over one token interval
-                    return await one_run(
-                        model, ep, target.name, mode, exit, rep, leave_after(rep, runs)
-                    )
+                    after = leave_after(rep, runs)
+                    for tries in range(1, MAX_TRIES + 1):
+                        row = await one_run(model, ep, target.name, mode, exit, rep, after)
+                        row["tries"] = tries
+                        if row["error"] != TOO_EARLY:
+                            break
+                    return row
 
             cases = [(m, e, r) for r in range(runs) for m in modes for e in EXITS]
             jobs = [job(*c, rng.random() * INTERVAL_S) for c in cases]
@@ -234,7 +242,6 @@ def environment(runs: int) -> dict:
         "hang_up_window_s": HANG_UP_WINDOW_S,
         "silent_tokens": SILENT,
         "runs_per_cell": runs,
-        "concurrency": CONCURRENCY,
     }
 
 

@@ -20,7 +20,7 @@ def row(mode, exit, rep, tokens, error=None):
         "left_s": 1.0,
         "error": error,
         "tokens": tokens,
-        "tokens_after": 0,
+        "tokens_after": max(0, tokens - 20),
         "calls": [call],
     }
 

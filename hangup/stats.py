@@ -1,8 +1,7 @@
 """Turn raw runs into the published summary.
 
-extra tokens = tokens the model wrote on this path - tokens written on the direct path when the
-caller left at the same moment, in the same mode and by the same exit. A path "wastes" in a mode if
-its median is WASTE_AT or more, and "sometimes" wastes if only its maximum is.
+extra tokens = tokens the model wrote after the caller left. With no gateway this is 0 or 1. A path
+"wastes" in a mode if its median is WASTE_AT or more, and "sometimes" wastes if only its maximum is.
 """
 
 import json
@@ -29,11 +28,11 @@ def _spread(values: list[float]) -> dict:
     return {"n": len(values), "median": median(values), "min": min(values), "max": max(values)}
 
 
-def _cell(rows: list[dict], base: dict[tuple, int]) -> dict:
+def _cell(rows: list[dict]) -> dict:
     extras = {}
     for row in rows:
         if row["error"] is None:
-            extras.setdefault(row["exit"], []).append(row["tokens"] - base[_key(row)])
+            extras.setdefault(row["exit"], []).append(row["tokens_after"])
     pooled = [x for xs in extras.values() for x in xs]
     if not pooled:
         return {"n": 0, "failed": len(rows), "verdict": "invalid"}
@@ -47,23 +46,16 @@ def _cell(rows: list[dict], base: dict[tuple, int]) -> dict:
     return out
 
 
-def _key(row: dict) -> tuple:
-    return row["mode"], row["exit"], row["rep"]
-
-
 def summarise(env: dict, records: list[dict]) -> dict:
     direct = next(r for r in records if r["kind"] == "direct")
     if direct["status"] != "scored":
         raise ValueError(f"direct path is invalid: {direct['reason']}")
-    base = {_key(row): row["tokens"] for row in direct["runs"] if row["error"] is None}
     modes = list(dict.fromkeys(row["mode"] for row in direct["runs"]))
     paths = []
     for r in records:
         path = {k: r[k] for k in ("target", "label", "kind", "version", "status", "setting")}
         if r["status"] == "scored":
-            path["modes"] = {
-                m: _cell([x for x in r["runs"] if x["mode"] == m], base) for m in modes
-            }
+            path["modes"] = {m: _cell([x for x in r["runs"] if x["mode"] == m]) for m in modes}
         else:
             path["reason"] = r["reason"]
         paths.append(path)

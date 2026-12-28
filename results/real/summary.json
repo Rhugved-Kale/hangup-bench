@@ -1,0 +1,75 @@
+{
+  "verdict": "confirmed",
+  "paths": [
+    {
+      "target": "direct",
+      "label": "No gateway",
+      "n": 15,
+      "full_reply": 599,
+      "median_after": 45,
+      "min_after": 0,
+      "max_after": 121,
+      "median_busy_s": 0.413
+    },
+    {
+      "target": "relay",
+      "label": "Plain TCP relay (control)",
+      "n": 15,
+      "full_reply": 598,
+      "median_after": 45,
+      "min_after": 0,
+      "max_after": 94,
+      "median_busy_s": 0.406
+    },
+    {
+      "target": "litellm",
+      "label": "LiteLLM",
+      "n": 15,
+      "full_reply": 599,
+      "median_after": 448,
+      "min_after": 395,
+      "max_after": 487,
+      "median_busy_s": 4.845
+    },
+    {
+      "target": "litellm+fix",
+      "label": "LiteLLM with cancel_on_disconnect",
+      "n": 15,
+      "full_reply": 599,
+      "median_after": 38,
+      "min_after": 2,
+      "max_after": 74,
+      "median_busy_s": 0.43
+    },
+    {
+      "target": "kong",
+      "label": "Kong (ai-proxy)",
+      "n": 15,
+      "full_reply": 598,
+      "median_after": 451,
+      "min_after": 418,
+      "max_after": 494,
+      "median_busy_s": 6.256
+    },
+    {
+      "target": "portkey",
+      "label": "Portkey",
+      "n": 15,
+      "full_reply": 599,
+      "median_after": 456,
+      "min_after": 417,
+      "max_after": 502,
+      "median_busy_s": 6.569
+    },
+    {
+      "target": "agentgateway",
+      "label": "agentgateway",
+      "n": 15,
+      "full_reply": 599,
+      "median_after": 34,
+      "min_after": 2,
+      "max_after": 77,
+      "median_busy_s": 0.394
+    }
+  ]
+}

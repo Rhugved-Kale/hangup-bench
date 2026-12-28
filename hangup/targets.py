@@ -1,11 +1,12 @@
 """The paths a request can take to the model: direct, a plain relay, and each gateway.
 
-Every gateway runs its newest stable image with default settings. The configuration below is the
-minimum that makes it forward chat requests to the fake model. Images are pinned by digest.
+Every gateway runs the release its project marks as latest, with default settings. The configuration
+below is the minimum that makes it forward chat requests to the fake model. Images are pinned.
 """
 
 import json
 import secrets
+import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
 
@@ -36,27 +37,50 @@ class Target:
     extra_ports: tuple[int, ...] = ()
     # Called with {container port: base URL} once the container is up; returns the API key to use.
     setup: Callable[[dict[int, str]], Awaitable[str]] | None = None
+    concurrency: int = 10  # hang-ups in flight at once
+    base: str = ""  # for kind "fix": the path without the setting
     setting: str = ""  # for kind "fix": the documented setting that was changed
 
 
-async def _new_api_setup(urls: dict[int, str]) -> str:
-    base = urls[3000]
-    async with aiohttp.ClientSession() as http:
+class _Admin:
+    """Small JSON client for a gateway's admin API. Keeps cookies and fails on any HTTP error."""
 
-        async def call(method: str, path: str, body: dict | None = None):
-            async with http.request(method, base + path, json=body) as r:
-                reply = await r.json()
-            if not reply.get("success"):
-                raise RuntimeError(f"{path}: {reply.get('message')}")
+    def __init__(self, base: str):
+        self.base = base
+
+    async def __aenter__(self):
+        jar = aiohttp.CookieJar(unsafe=True)  # the server is on a bare IP address
+        self.http = aiohttp.ClientSession(cookie_jar=jar, raise_for_status=True)
+        return self
+
+    async def __aexit__(self, *_exc):
+        await self.http.close()
+
+    def bearer(self, token: str) -> None:
+        self.http.headers["Authorization"] = f"Bearer {token}"
+
+    async def __call__(self, path: str, body: dict | None = None) -> dict:
+        """POST the body, or GET if there is none."""
+        self.http.headers["Idempotency-Key"] = str(uuid.uuid4())  # gpt-load requires one
+        method = "GET" if body is None else "POST"
+        async with self.http.request(method, self.base + path, json=body) as r:
+            return json.loads(await r.text() or "null")
+
+
+async def _new_api_setup(urls: dict[int, str]) -> str:
+    async with _Admin(urls[3000]) as call:
+
+        async def ok(path: str, body: dict | None = None):
+            reply = await call(path, body)  # errors come back as HTTP 200
+            if not reply["success"]:
+                raise RuntimeError(f"{path}: {reply['message']}")
             return reply.get("data")
 
         user = {"username": "root", "password": PASSWORD}
         new = {**user, "confirmPassword": PASSWORD, "SelfUseModeEnabled": True}
-        await call("POST", "/api/setup", new)
-        login = await call("POST", "/api/user/login", user)
-        http.headers.update(
-            {"Authorization": f"Bearer {login['access_token']}", "New-Api-User": "1"}
-        )
+        await ok("/api/setup", new)
+        call.bearer((await ok("/api/user/login", user))["access_token"])
+        call.http.headers["New-Api-User"] = "1"
         channel = {
             "type": 1,
             "name": "fake",
@@ -66,26 +90,100 @@ async def _new_api_setup(urls: dict[int, str]) -> str:
             "group": "default",
             "status": 1,
         }
-        await call("POST", "/api/channel/", {"mode": "single", "channel": channel})
+        await ok("/api/channel/", {"mode": "single", "channel": channel})
         token = {"name": "hangup", "unlimited_quota": True, "expired_time": -1, "group": "default"}
-        await call("POST", "/api/token/", token)
-        listed = await call("GET", "/api/token/?p=1&size=5")
-        key = await call("POST", f"/api/token/{listed['items'][0]['id']}/key")
+        await ok("/api/token/", token)
+        listed = await ok("/api/token/?p=1&size=5")
+        key = await ok(f"/api/token/{listed['items'][0]['id']}/key", {})
         return "sk-" + key["key"].removeprefix("sk-")
 
 
+async def _node_router_setup(urls: dict[int, str]) -> str:
+    """9router and OmniRoute share this admin API."""
+    async with _Admin(urls[20128]) as call:
+        await call("/api/auth/login", {"password": PASSWORD})
+        node = {
+            "name": "fake",
+            "prefix": "fake",
+            "apiType": "chat",
+            "type": "openai-compatible",
+            "baseUrl": f"{UPSTREAM}/v1",
+        }
+        made = await call("/api/provider-nodes", node)
+        link = {"provider": made["node"]["id"], "apiKey": "sk-local", "name": "fake"}
+        await call("/api/providers", link)
+        return (await call("/api/keys", {"name": "hangup"}))["key"]
+
+
+async def _freellmapi_setup(urls: dict[int, str]) -> str:
+    async with _Admin(urls[3001]) as call:
+        user = {"email": "admin@example.com", "password": PASSWORD}
+        call.bearer((await call("/api/auth/setup", user))["token"])
+        custom = {"baseUrl": f"{UPSTREAM}/v1", "model": "fake", "apiKey": "sk-local"}
+        await call("/api/keys/custom", custom)
+        return (await call("/api/settings/api-key"))["apiKey"]
+
+
+async def _gpt_load_setup(urls: dict[int, str]) -> str:
+    async with _Admin(urls[3001]) as call:
+        call.bearer(LOCAL_KEY)
+        group = {
+            "name": "fake",
+            "channel_id": "openai_compatible",
+            "connection_type": "api_key",
+            "params": {"base_url": f"{UPSTREAM}/v1"},
+            "models": [{"id": "fake", "alias": "", "alias_enabled": False}],
+            "credentials": "sk-local",
+            "confirm_same_target": False,
+        }
+        await call("/api/groups", group)
+        return (await call("/api/access-keys", {"name": "hangup"}))["data"]["key"]
+
+
+async def _axonhub_setup(urls: dict[int, str]) -> str:
+    async with _Admin(urls[8090]) as call:
+        email = "admin@example.com"
+        owner = {
+            "ownerEmail": email,
+            "ownerPassword": PASSWORD,
+            "ownerFirstName": "a",
+            "ownerLastName": "b",
+            "brandName": "hangup",
+        }
+        await call("/admin/system/initialize", owner)
+        login = await call("/admin/auth/signin", {"email": email, "password": PASSWORD})
+        call.bearer(login["token"])
+
+        async def gql(query: str, **variables) -> dict:
+            reply = await call("/admin/graphql", {"query": query, "variables": variables})
+            if reply.get("errors"):
+                raise RuntimeError(f"graphql: {reply['errors']}")
+            return reply["data"]
+
+        channel = {
+            "type": "openai",
+            "baseURL": f"{UPSTREAM}/v1",
+            "name": "fake",
+            "credentials": {"apiKeys": ["sk-local"]},
+            "supportedModels": ["fake"],
+            "defaultTestModel": "fake",
+        }
+        create = "mutation($i:CreateChannelInput!){createChannel(input:$i){id}}"
+        made = await gql(create, i=channel)
+        enable = "mutation($id:ID!){updateChannelStatus(id:$id,status:enabled){status}}"
+        await gql(enable, id=made["createChannel"]["id"])
+        projects = await gql("{projects(first:1){edges{node{id}}}}")
+        project = projects["projects"]["edges"][0]["node"]["id"]
+        key = "mutation($i:CreateAPIKeyInput!){createAPIKey(input:$i){key}}"
+        made = await gql(key, i={"name": "hangup", "projectID": project})
+        return made["createAPIKey"]["key"]
+
+
 async def _higress_setup(urls: dict[int, str]) -> str:
-    base = urls[8001]
-    jar = aiohttp.CookieJar(unsafe=True)  # the console is on a bare IP address
-    async with aiohttp.ClientSession(cookie_jar=jar, raise_for_status=True) as http:
-
-        async def post(path: str, body: dict) -> None:
-            async with http.post(base + path, json=body):
-                pass
-
+    async with _Admin(urls[8001]) as call:
         admin = {"name": "admin", "displayName": "admin", "password": PASSWORD}
-        await post("/system/init", {"adminUser": admin, "configs": {}})
-        await post("/session/login", {"username": "admin", "password": PASSWORD})
+        await call("/system/init", {"adminUser": admin, "configs": {}})
+        await call("/session/login", {"username": "admin", "password": PASSWORD})
         provider = {
             "name": "fake",
             "type": "openai",
@@ -93,14 +191,14 @@ async def _higress_setup(urls: dict[int, str]) -> str:
             "tokens": ["sk-local"],
             "rawConfigs": {"openaiCustomUrl": f"{UPSTREAM}/v1"},
         }
-        await post("/v1/ai/providers", provider)
+        await call("/v1/ai/providers", provider)
         route = {
             "name": "fake",
             "domains": [],
             "pathPredicate": {"matchType": "PRE", "matchValue": "/"},
             "upstreams": [{"provider": "fake", "weight": 100}],
         }
-        await post("/v1/ai/routes", route)
+        await call("/v1/ai/routes", route)
     return "sk-local"
 
 
@@ -167,6 +265,24 @@ llm:
     - name: "*"
       provider: openAI
       params: {{apiKey: sk-local, baseUrl: "{UPSTREAM}/v1"}}
+"""
+
+_CLIPROXYAPI = f"""\
+port: 8317
+api-keys: ["{LOCAL_KEY}"]
+openai-compatibility:
+  - name: fake
+    base-url: {UPSTREAM}/v1
+    api-key-entries: [{{api-key: sk-local}}]
+    models: [{{name: fake, alias: fake}}]
+"""
+
+_PLANO = f"""\
+version: v0.3.0
+listeners:
+  - {{name: llm, type: model, port: 12000}}
+model_providers:
+  - {{model: openai/fake, base_url: "{UPSTREAM}", access_key: sk-local, default: true}}
 """
 
 DIRECT = Target("direct", "No gateway", "direct")
@@ -271,6 +387,85 @@ GATEWAYS = [
         files={"/config.yaml": _AGENTGATEWAY},
         args=("-f", "/config.yaml"),
     ),
+    Target(
+        "omniroute",
+        "OmniRoute",
+        "gateway",
+        version="3.8.56",
+        image="cheaperinference/omniroute:3.8.56@sha256:8ec985a2da33731839d8c19810cc19736aee9907ef3869800e167918c090aded",
+        port=20128,
+        docs="https://github.com/cheaper-inference/OmniRoute",
+        env={"INITIAL_PASSWORD": PASSWORD},
+        setup=_node_router_setup,
+        model="fake/fake",
+        concurrency=1,  # it queues requests, so callers would leave before the model was called
+    ),
+    Target(
+        "freellmapi",
+        "FreeLLMAPI",
+        "gateway",
+        version="0.16.88",
+        image="ghcr.io/tashfeenahmed/freellmapi:v0.16.88@sha256:3a5c67d3bc8f1857b3995ed7de79d49ce6302c29e9394f82db5e96e84939f805",
+        port=3001,
+        docs="https://github.com/tashfeenahmed/freellmapi",
+        env={"ENCRYPTION_KEY": secrets.token_hex(32), "FREELLMAPI_HOST_BIND": "127.0.0.1"},
+        setup=_freellmapi_setup,
+    ),
+    Target(
+        "cliproxyapi",
+        "CLIProxyAPI",
+        "gateway",
+        version="8.1.39",
+        image="eceasy/cli-proxy-api:v8.1.39@sha256:bef084e426506b68c83b295e4973d368768173a20d14b8a7b8e2339d1cc6d93a",
+        port=8317,
+        docs="https://github.com/router-for-me/CLIProxyAPI",
+        files={"/CLIProxyAPI/config.yaml": _CLIPROXYAPI},
+        api_key=LOCAL_KEY,
+    ),
+    Target(
+        "9router",
+        "9router",
+        "gateway",
+        version="0.5.35",
+        image="decolua/9router:0.5.35@sha256:3c308fda5b1990cfbe817b4fede56c56a0af09d4e5e7b6556c7759fde496fda3",
+        port=20128,
+        docs="https://github.com/decolua/9router",
+        env={"INITIAL_PASSWORD": PASSWORD},
+        setup=_node_router_setup,
+        model="fake/fake",
+    ),
+    Target(
+        "gpt-load",
+        "GPT-Load",
+        "gateway",
+        version="2.0.0-rc.72",
+        image="ghcr.io/tbphp/gpt-load:2.0.0-rc.72@sha256:0816b7998e31e0da72098cb6aa7ca6c1cf15339f5a7bad8c740c3cc4bd302f72",
+        port=3001,
+        docs="https://github.com/tbphp/gpt-load",
+        env={"AUTH_KEY": LOCAL_KEY},
+        setup=_gpt_load_setup,
+    ),
+    Target(
+        "plano",
+        "Plano",
+        "gateway",
+        version="0.4.40",
+        image="katanemo/plano:0.4.40@sha256:789a769902402664c3a851827b9c58d018a54dfc6ff476103b302e5adaaf5bc9",
+        port=12000,
+        docs="https://docs.planoai.dev",
+        files={"/app/plano_config.yaml": _PLANO},
+        model="openai/fake",
+    ),
+    Target(
+        "axonhub",
+        "AxonHub",
+        "gateway",
+        version="1.0.0-rc.6",
+        image="looplj/axonhub:v1.0.0-rc.6@sha256:07820cfb3e1dcdc48d4018d18049c64a50985d9d10548cfd3a735e27f13ed996",
+        port=8090,
+        docs="https://github.com/looplj/axonhub",
+        setup=_axonhub_setup,
+    ),
 ]
 
 _BY_NAME = {t.name: t for t in GATEWAYS}
@@ -278,6 +473,7 @@ FIXES = [
     replace(
         _BY_NAME["litellm"],
         name="litellm+fix",
+        base="litellm",
         label="LiteLLM with cancel_on_disconnect",
         kind="fix",
         files={"/app/config.yaml": _LITELLM + "general_settings:\n  cancel_on_disconnect: true\n"},
@@ -286,6 +482,7 @@ FIXES = [
     replace(
         _BY_NAME["kong"],
         name="kong+fix",
+        base="kong",
         label="Kong with lua_check_client_abort",
         kind="fix",
         env={**_BY_NAME["kong"].env, "KONG_NGINX_PROXY_LUA_CHECK_CLIENT_ABORT": "on"},
@@ -294,6 +491,7 @@ FIXES = [
     replace(
         _BY_NAME["apisix"],
         name="apisix+fix",
+        base="apisix",
         label="APISIX with lua_check_client_abort",
         kind="fix",
         files={

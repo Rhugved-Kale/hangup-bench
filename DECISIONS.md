@@ -17,15 +17,32 @@
 **What would change it.** A deliberate decision to accept a narrower contribution that builds on agent-faultbench.
 
 ## 2. HangUp goes ahead: prior art is narrower
-The closest measurement found is [Sorami, Oct 2026](https://sorami.com.au/research/llm-tokens-after-cancel/): LiteLLM and Bifrost, real vLLM and SGLang, streaming requests only. No comparison was found for non-streaming hang-ups. That study is the cross-check for the streaming numbers here.
+Closest published measurements found:
+- [New Runtime, 22 Dec 2026](https://newruntime.com/tested/llm-gateway-failures-2026-12/): LiteLLM, Bifrost, Portkey and agentgateway, fake provider, one *streaming* hang-up case, 3 runs. A later review found this one; the first search missed it.
+- [Sorami, 20 Oct 2026](https://sorami.com.au/research/llm-tokens-after-cancel/): LiteLLM and Bifrost, real vLLM and SGLang, *streaming* only.
+
+Neither tests non-streaming requests, so the rule (stop if a published non-streaming comparison covers 5 or more gateways) is not met. Both serve as cross-checks for the streaming numbers here. New here: non-streaming requests, leaving before the first visible token, more gateways, settings that fix it, and behaviour after a restart.
 
 ## 3. Which gateways
 **Rule, fixed before measuring:** open source, primarily an API or AI gateway, 5,000+ GitHub stars, stable release in the last 12 months, not archived, runs on a laptop from a public image without an account.
 
-**Included:** LiteLLM, New API, Kong, APISIX, Portkey, Bifrost, Higress, agentgateway.
-**Excluded:** One API (last stable release Feb 2025), TensorZero (archived), Envoy-based Agent Router, any-llm, LLM Gateway, GoModel, Helicone, Olla (under 5,000 stars), MLflow (a gateway is one feature of a larger product).
+**First application was incomplete.** It listed only gateways already known and measured 8. A review found 13 more repositories over 5,000 stars. The 7 that run as one container and accept a custom OpenAI-style upstream were added: OmniRoute, FreeLLMAPI, CLIProxyAPI, 9router, GPT-Load, Plano, AxonHub. This lowered the share that wastes tokens from 5 of 8 to 6 of 15.
 
-**What would change it.** A lower star cut-off would add more. Each gateway is one entry in `hangup/targets.py`.
+**Not measured, and why:**
+
+| Project | Reason |
+|---|---|
+| Manifest LLM Gateway, Sub2API, Claude Relay Service, Tyk | Need an external database or Redis. Not in the original rule; added afterwards to limit the work |
+| kgateway | Needs Kubernetes |
+| MCP Context Forge | Primarily a gateway for tools (MCP) |
+| Traefik, MLflow | An LLM gateway is not the main product |
+| One API | Last stable release in Feb 2025 |
+| TensorZero | Archived |
+| Agent Router (Envoy), any-llm, LLM Gateway, GoModel, Helicone, Olla | Under 5,000 stars |
+
+New API, GPT-Load and AxonHub mark a release candidate as their latest release, so that is what was measured.
+
+**What would change it.** Each gateway is one entry in `hangup/targets.py`.
 
 ## 4. Gateways in Docker, model and client on the host
 **Options.** (a) Everything on the host: four gateways have no simple macOS binary. (b) Everything inside one Docker network: harder to run and debug. (c) Gateways in Docker, the rest on the host.
@@ -62,3 +79,14 @@ Tested only where a setting was found: LiteLLM `cancel_on_disconnect` (documente
 **Choice.** Callers leave at evenly spread moments between 1 and 2 s, and each run is compared with a direct run that left at the same moment. Everything was measured again. The first data set is kept in `results/attempts/fixed-hang-up-time`. The gateways that waste did not change.
 
 **Also.** "10 or more extra tokens" mixes two things: noticing half a second late, and never noticing. Results now also count the runs where the whole reply was written, and the restart test uses that count. The verdict thresholds from decision 6 are unchanged.
+
+## 12. Count tokens after the hang-up, and refuse runs that never reached the model
+**What went wrong.** The metric was "tokens through the gateway minus tokens with no gateway". OmniRoute scored minus 22. It queues requests, so at 10 in parallel many callers left before the model was called at all. A slow start looked like a good stop.
+
+**Choice.**
+1. Extra tokens are now the tokens written after the caller left. For a gateway that starts promptly the two agree within a token or two. The new one cannot reward a slow start.
+2. A hang-up that came before the model was called is a failed run. It is repeated up to 5 times, and the number of tries is saved.
+3. OmniRoute is measured one request at a time.
+
+## 13. The original claim did not hold
+The claim was that *most* self-hosted gateways keep generating after a non-streaming hang-up. With the selection rule applied in full, 6 of 15 do. It is common, and it includes several of the most popular projects, but it is not "most". The page says so.

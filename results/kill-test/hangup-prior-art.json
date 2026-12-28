@@ -4,30 +4,55 @@
   "checked": "2026-12-27",
   "sources": [
     {
+      "url": "https://newruntime.com/tested/llm-gateway-failures-2026-12/",
+      "published": "2026-12-22",
+      "gateways": [
+        "LiteLLM 1.114.2",
+        "Bifrost 2.9.2",
+        "Portkey 1.15.2",
+        "agentgateway 1.8.1"
+      ],
+      "gateways_non_streaming": [],
+      "note": "Fake provider, one streaming hang-up case, 3 runs. Found by a later review, not by the first search."
+    },
+    {
       "url": "https://sorami.com.au/research/llm-tokens-after-cancel/",
       "published": "2026-10-20",
-      "gateways": ["LiteLLM 1.105.1", "Bifrost 2.3.0"],
+      "gateways": [
+        "LiteLLM 1.105.1",
+        "Bifrost 2.3.0"
+      ],
       "gateways_non_streaming": [],
       "note": "Real vLLM and SGLang. Streaming requests only."
     },
     {
       "url": "https://github.com/BerriAI/litellm/issues/37140",
       "published": "2026-08-17",
-      "gateways": ["LiteLLM"],
-      "gateways_non_streaming": ["LiteLLM"],
+      "gateways": [
+        "LiteLLM"
+      ],
+      "gateways_non_streaming": [
+        "LiteLLM"
+      ],
       "note": "Bug report."
     },
     {
       "url": "https://github.com/BerriAI/litellm/issues/58558",
       "published": "2026-12-14",
-      "gateways": ["LiteLLM"],
-      "gateways_non_streaming": ["LiteLLM"],
+      "gateways": [
+        "LiteLLM"
+      ],
+      "gateways_non_streaming": [
+        "LiteLLM"
+      ],
       "note": "Bug report with cause: cancel_on_disconnect is off by default."
     },
     {
       "url": "https://github.com/Portkey-AI/gateway/issues/1988",
       "published": "2026-12-27",
-      "gateways": ["Portkey"],
+      "gateways": [
+        "Portkey"
+      ],
       "gateways_non_streaming": [],
       "note": "Bug report for streaming."
     }

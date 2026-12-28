@@ -1,7 +1,7 @@
 """Start a path many times and hang up right away each time.
 
 One long run measures one start of a container. A setting can look perfect there and still let the
-first replies after a start run to the end, so every path that stops is measured across fresh starts.
+first replies after a start run to the end, so paths that stop are measured across fresh starts.
 """
 
 import asyncio
@@ -14,9 +14,22 @@ from hangup.runner import MODEL_PORT, environment, measure
 from hangup.targets import ALL
 
 OUT = Path("results/restarts")
-STARTS = 20
+STARTS = 10
 RUNS = 2  # per exit, so 6 hang-ups per start, all at once
-PATHS = ("bifrost", "higress", "agentgateway", "litellm+fix", "kong+fix", "apisix+fix")
+PATHS = (
+    "bifrost",
+    "higress",
+    "agentgateway",
+    "omniroute",
+    "freellmapi",
+    "cliproxyapi",
+    "gpt-load",
+    "plano",
+    "axonhub",
+    "litellm+fix",
+    "kong+fix",
+    "apisix+fix",
+)
 
 
 async def _run(paths: tuple[str, ...]) -> None:
