@@ -140,7 +140,8 @@ which this project does not.
 Bifrost, Portkey and agentgateway, and [Sorami](https://sorami.com.au/research/llm-tokens-after-cancel/) measured
 *streaming* cancels through LiteLLM and Bifrost on real vLLM and SGLang. What this
 project adds: 15 more gateways, the nginx setting on Kong and APISIX, leaving before the first visible token, cold
-starts, and non-streaming hang-ups on a real engine.
+starts, and one non-streaming comparison of several gateways on llama.cpp. Whether that justifies a second project is a
+close call: see decision 17 in [DECISIONS.md](DECISIONS.md).
 
 The repository is named after an earlier idea that was dropped when published work already covered it. See decision 1 in
 [DECISIONS.md](DECISIONS.md).

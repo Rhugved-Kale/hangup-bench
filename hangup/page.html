@@ -133,7 +133,8 @@ measured streaming cancels through LiteLLM and Bifrost on real vLLM and SGLang. 
 <p><a href="https://github.com/openbenchwork/hangup">openbenchwork/hangup</a>, an unrelated project with the same name, was
 published a few hours before this work began. It asks the same question for LiteLLM, MLflow, Portkey, Bifrost, Envoy, nginx and
 Traefik, streaming and not. Where the two overlap they agree. What this project adds: 15 more gateways, the nginx
-setting on Kong and APISIX, leaving before the first visible token, cold starts, and non-streaming hang-ups on a real engine.</p>
+setting on Kong and APISIX, leaving before the first visible token, cold starts, and one non-streaming
+comparison of several gateways on llama.cpp.</p>
 
 <h2>Reproduce it</h2>
 <pre>git clone $repo hangup && cd hangup

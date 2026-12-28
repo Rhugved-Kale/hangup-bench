@@ -21,7 +21,7 @@ Closest published measurements found:
 - [New Runtime, 22 Dec 2026](https://newruntime.com/tested/llm-gateway-failures-2026-12/): LiteLLM, Bifrost, Portkey and agentgateway, fake provider, one *streaming* hang-up case, 3 runs. A later review found this one; the first search missed it.
 - [Sorami, 20 Oct 2026](https://sorami.com.au/research/llm-tokens-after-cancel/): LiteLLM and Bifrost, real vLLM and SGLang, *streaming* only.
 
-(A third, larger one was found later: see decision 17.) Neither tests non-streaming requests, so the rule (stop if a published non-streaming comparison covers 5 or more gateways) is not met. Both serve as cross-checks for the streaming numbers here. What this project adds is listed in decision 17.
+(A third, larger one was found later: see decision 17.) Neither tests non-streaming requests, so the rule (stop if a published non-streaming comparison covers 5 or more gateways) was judged not met at that point; decision 17 reopens the question. Both serve as cross-checks for the streaming numbers here. What this project adds is listed in decision 17.
 
 ## 3. Which gateways
 **Rule, fixed before measuring:** open source, primarily an API or AI gateway, 5,000+ GitHub stars, stable release in the last 12 months, not archived, runs on a laptop from a public image without an account.
@@ -135,10 +135,10 @@ A second independent recomputation from the raw files matched every published nu
 - **Yes**, if every product it calls an "LLM gateway" counts: 7.
 - **No**, under the selection already recorded here (decision 3, "primarily an API or AI gateway"): 3, or 4 with MLflow. Envoy, nginx and Traefik are general proxies. Traefik and MLflow had been excluded here on that ground (decision 3) before this project was found.
 
-**Options.** (1) Stop, and keep the results as a write-up. (2) Continue, claiming nothing the other project already shows. **Choice: 2**, because the definition predates the evidence.
+**Options.** (1) Stop, and keep the results as a write-up. (2) Continue, claiming nothing the other project already shows. **Choice: 2.** The definition predates the evidence, and the results were already complete, so stopping would save no work and would only hide them.
 
-**Best argument against.** Decision 1 refused a similar argument ("CLIs are not frameworks"). The difference is that no definition had been written there. Also, Kong and APISIX count here as API gateways, so Traefik arguably should too, and with MLflow that makes 5. A strict reader can fairly disagree, so `hangup kill-test` prints both counts.
+**Best argument against.** Decision 1 refused a similar argument ("CLIs are not frameworks"), although that idea also had a written definition of its key word. The two decisions are not consistent: applied as strictly as in decision 1, the rule would have stopped this project too. Also, Kong and APISIX count here as API gateways, so Traefik arguably should too, and with MLflow that makes 5. A strict reader can fairly disagree, so `hangup kill-test` prints both counts.
 
-**Changed.** The claims that non-streaming tests and LiteLLM's setting are new were wrong and are gone. What remains new, as far as the searches show: 15 more gateways, the nginx setting on Kong and APISIX, leaving before the first visible token, cold starts, and non-streaming hang-ups on a real engine.
+**Changed.** The claims that non-streaming tests and LiteLLM's setting are new were wrong and are gone. What remains new, as far as the searches show: 15 more gateways, the nginx setting on Kong and APISIX, leaving before the first visible token, cold starts, and one comparison of several gateways on a real engine (llama.cpp). Single gateways had been measured on real engines before, for example LiteLLM with vLLM in [#56017](https://github.com/BerriAI/litellm/issues/56017).
 
 **What would change it.** A decision that 15 more gateways and the extra tests are not enough to justify a second project. Contributing them to the other project would then be the better use.
