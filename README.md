@@ -7,6 +7,53 @@ keeps writing an answer nobody will read. It is like a taxi driving on to the ai
 the tokens written after the caller has gone.
 
 <!-- results:start -->
+**7 of 18 self-hosted AI gateways let the model keep writing after the caller hung up on a non-streaming request.** All 100 tokens were written, a median of at least 71 of them after the caller had gone.
+
+The caller leaves after 1 to 2 seconds. Tokens written after that: median (min to max).
+
+| Path | Version | Not streaming | Streaming | Streaming, left while the model was still thinking |
+|---|---|---|---|---|
+| No gateway |  | 0 (0 to 1), stops | 0 (0 to 1), stops | 0 (0 to 1), stops |
+| Plain TCP relay (control) | socat 1.8.0.3 | 0 (0 to 1), stops | 0 (0 to 1), stops | 0 (0 to 1), stops |
+| LiteLLM | 1.115.1 | 71 (61 to 81), never stops | 0 (0 to 1), stops | 0 (0 to 1), stops |
+| New API | 1.0.0-rc.53 | 71 (61 to 81), never stops | 0 (0 to 1), stops | 0 (0 to 1), stops |
+| Kong (ai-proxy) | 3.9.5 | 71 (61 to 81), never stops | 0 (0 to 1), stops | 0 (0 to 1), stops |
+| APISIX (ai-proxy) | 3.21.0 | 71 (61 to 81), never stops | 6 (4 to 6), stops late | 17 (7 to 27), stops late |
+| Portkey | 1.15.2 | 71 (61 to 81), never stops | 71 (61 to 81), never stops | 71 (61 to 81), never stops |
+| Bifrost | 2.9.2 | 5 (0 to 10), stops late | 4 (0 to 6), stops late | 4 (0 to 9), stops late |
+| Higress | 2.2.8 | 0 (0 to 1), stops | 0 (0 to 2), stops | 0 (0 to 1), stops |
+| agentgateway | 1.8.1 | 0 (0 to 1), stops | 0 (0 to 1), stops | 0 (0 to 1), stops |
+| OmniRoute | 3.8.56 | 0 (0 to 1), stops | 0 (0 to 1), stops | 0 (0 to 1), stops |
+| FreeLLMAPI | 0.16.88 | 0 (0 to 1), stops | 0 (0 to 1), stops | 0 (0 to 1), stops |
+| CLIProxyAPI | 8.1.39 | 0 (0 to 1), stops | 0 (0 to 1), stops | 0 (0 to 1), stops |
+| 9router | 0.6.5 | 71.5 (61 to 81), never stops | 0 (0 to 1), stops | 0 (0 to 1), stops |
+| magpie | 0.1.7899 | 0 (0 to 1), stops | 0 (0 to 1), stops | 0 (0 to 1), stops |
+| Claude Code Router | 3.1.6 | 0 (0 to 1), stops | 0 (0 to 1), stops | 0 (0 to 1), stops |
+| AIClient2API | 3.8.3 | 71 (61 to 81), never stops | 1 (1 to 2), stops | 12 (2 to 22), stops late |
+| GPT-Load | 2.0.0-rc.72 | 0 (0 to 1), stops | 0 (0 to 1), stops | 0 (0 to 1), stops |
+| Plano | 0.4.40 | 0 (0 to 1), stops | 1 (1 to 3), stops late | 15 (4 to 25), stops late |
+| AxonHub | 1.0.0-rc.6 | 0 (0 to 1), stops | 0 (0 to 1), stops | 0 (0 to 1), stops |
+| LiteLLM with cancel_on_disconnect | 1.115.1 | 0 (0 to 1), stops | 0 (0 to 1), stops | 0 (0 to 1), stops |
+| Kong with lua_check_client_abort | 3.9.5 | 0 (0 to 1), stops | 0 (0 to 1), stops | 0 (0 to 1), stops |
+| APISIX with lua_check_client_abort | 3.21.0 | 0 (0 to 1), stops | 0 (0 to 1), stops | 0 (0 to 0), stops |
+
+90 runs per cell over 3 container starts, after a warm-up. 2026-12-28, Apple M3, 8 cores, Docker 29.10.2. Default settings, except the rows named "with ...", which show one setting changed. The request limit of FreeLLMAPI was raised, and OmniRoute, which queues, got one request at a time.
+
+**First requests after a restart:** 20 cold starts each, with 6 hang-ups as the first real requests. Kong with lua_check_client_abort: 22 of 120 hang-ups ran to the end, in 16 of 20 starts. No reply ran to the end in 20 starts: Bifrost, Higress, agentgateway, OmniRoute, FreeLLMAPI, CLIProxyAPI, magpie, Claude Code Router, GPT-Load, Plano, AxonHub, LiteLLM with cancel_on_disconnect, APISIX with lua_check_client_abort.
+
+**Confirmed on a real engine** (llama.cpp, Qwen2.5 0.5B, not streaming). Tokens written after the hang-up:
+
+| Path | Median (min to max) | Engine kept busy |
+|---|---|---|
+| No gateway | 48 (2 to 121) | 0.40 s |
+| Plain TCP relay (control) | 47 (0 to 94) | 0.41 s |
+| Bifrost | 47 (2 to 118) | 0.42 s |
+| agentgateway | 46 (0 to 115) | 0.40 s |
+| LiteLLM with cancel_on_disconnect | 46 (4 to 94) | 0.41 s |
+| LiteLLM | 458 (405 to 505) | 6.91 s |
+| Kong (ai-proxy) | 460 (411 to 492) | 6.48 s |
+| Portkey | 452 (413 to 508) | 6.64 s |
+| 9router | 454 (417 to 508) | 6.63 s |
 <!-- results:end -->
 
 Open `site/index.html` for the same results with a replay.

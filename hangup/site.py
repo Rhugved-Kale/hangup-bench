@@ -188,7 +188,8 @@ def render_readme_block(s: dict, real: dict, restarts: dict) -> str:
         f"{f['runs_total']} runs per cell over {f['starts']} container starts, after a warm-up. "
         f"{f['date']}, "
         f"{f['hardware']}, Docker {f['docker']}. Default settings, except the rows named "
-        '"with ...", which show one setting changed.',
+        '"with ...", which show one setting changed. The request limit of FreeLLMAPI was raised, and '
+        "OmniRoute, which queues, got one request at a time.",
         "",
         f"**First requests after a restart:** {_restart_note(restarts)}",
         "",

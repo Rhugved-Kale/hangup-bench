@@ -96,11 +96,22 @@ async def running(target: Target, work: Path):
         file.chmod(0o644)
         args += ["-v", f"{file}:{inside}"]
     async with container(name, *args, *target.docker_args, target.image, *target.args):
-        urls = {p: "http://" + docker("port", name, str(p)).splitlines()[0] for p in ports}
+        urls = {p: await _published(name, p) for p in ports}
         key = await _set_up(target, urls, name)
         ep = Endpoint(urls[target.port] + target.path, target.model, key, target.headers)
         await _wait_ready(ep, name)
         yield ep
+
+
+async def _published(name: str, port: int) -> str:
+    """The host URL of a container port. Docker may list it a moment after the start."""
+    for _ in range(20):
+        try:
+            return "http://" + docker("port", name, str(port)).splitlines()[0]
+        except Invalid:
+            _check_alive(name)
+            await asyncio.sleep(0.5)
+    raise Invalid(f"docker never published port {port}")
 
 
 def _check_alive(name: str) -> None:

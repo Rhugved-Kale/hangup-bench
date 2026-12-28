@@ -69,6 +69,22 @@
       "runs": 120,
       "runs_that_ran_on": 0
     },
+    "magpie": {
+      "target": "magpie",
+      "label": "magpie",
+      "starts": 20,
+      "starts_that_ran_on": 0,
+      "runs": 120,
+      "runs_that_ran_on": 0
+    },
+    "claude-code-router": {
+      "target": "claude-code-router",
+      "label": "Claude Code Router",
+      "starts": 20,
+      "starts_that_ran_on": 0,
+      "runs": 120,
+      "runs_that_ran_on": 0
+    },
     "gpt-load": {
       "target": "gpt-load",
       "label": "GPT-Load",

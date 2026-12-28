@@ -34,12 +34,47 @@
       "freellmapi",
       "cliproxyapi",
       "9router",
+      "magpie",
+      "claude-code-router",
+      "aiclient2api",
       "gpt-load",
       "plano",
       "axonhub",
       "litellm+fix",
       "kong+fix",
       "apisix+fix"
+    ],
+    "measured_again": [
+      {
+        "path": "freellmapi",
+        "date": "2026-12-28",
+        "why": "99 of 270 runs hit the default limit of 120 requests a minute"
+      },
+      {
+        "path": "agentgateway",
+        "date": "2026-12-28",
+        "why": "one caller left 139 ms late, a stall on the test machine"
+      },
+      {
+        "path": "9router",
+        "date": "2026-12-28",
+        "why": "newer release 0.6.5 replaces 0.5.35"
+      },
+      {
+        "path": "magpie",
+        "date": "2026-12-28",
+        "why": "added after a review"
+      },
+      {
+        "path": "claude-code-router",
+        "date": "2026-12-28",
+        "why": "added after a review"
+      },
+      {
+        "path": "aiclient2api",
+        "date": "2026-12-28",
+        "why": "added after a review"
+      }
     ]
   },
   "modes": [
@@ -49,16 +84,16 @@
   ],
   "gateways": {
     "non-streaming": {
-      "never stops": 6,
-      "scored": 15
+      "never stops": 7,
+      "scored": 18
     },
     "streaming": {
       "never stops": 1,
-      "scored": 15
+      "scored": 18
     },
     "streaming-early": {
       "never stops": 1,
-      "scored": 15
+      "scored": 18
     }
   },
   "paths": [
@@ -556,7 +591,7 @@
           "n": 90,
           "median": 0.0,
           "min": 0,
-          "max": 4,
+          "max": 1,
           "ran_to_end": 0,
           "failed": 0,
           "median_by_start": [
@@ -564,13 +599,13 @@
             0.0,
             0.0
           ],
-          "verdict": "stops late"
+          "verdict": "stops"
         },
         "streaming-early": {
           "n": 90,
           "median": 0.0,
           "min": 0,
-          "max": 2,
+          "max": 1,
           "ran_to_end": 0,
           "failed": 0,
           "median_by_start": [
@@ -643,42 +678,42 @@
       "setting": "",
       "modes": {
         "non-streaming": {
-          "n": 54,
+          "n": 90,
           "median": 0.0,
           "min": 0,
           "max": 1,
           "ran_to_end": 0,
-          "failed": 36,
+          "failed": 0,
           "median_by_start": [
-            0,
-            0,
+            0.0,
+            0.0,
             0.0
           ],
           "verdict": "stops"
         },
         "streaming": {
-          "n": 56,
+          "n": 90,
           "median": 0.0,
           "min": 0,
-          "max": 0,
+          "max": 1,
           "ran_to_end": 0,
-          "failed": 34,
+          "failed": 0,
           "median_by_start": [
-            0,
             0.0,
-            0
+            0.0,
+            0.0
           ],
           "verdict": "stops"
         },
         "streaming-early": {
-          "n": 61,
-          "median": 0,
+          "n": 90,
+          "median": 0.0,
           "min": 0,
           "max": 1,
           "ran_to_end": 0,
-          "failed": 29,
+          "failed": 0,
           "median_by_start": [
-            0,
+            0.0,
             0.0,
             0.0
           ],
@@ -742,7 +777,7 @@
       "target": "9router",
       "label": "9router",
       "kind": "gateway",
-      "version": "0.5.35",
+      "version": "0.6.5",
       "status": "scored",
       "setting": "",
       "modes": {
@@ -787,6 +822,162 @@
             0.0
           ],
           "verdict": "stops"
+        }
+      }
+    },
+    {
+      "target": "magpie",
+      "label": "magpie",
+      "kind": "gateway",
+      "version": "0.1.7899",
+      "status": "scored",
+      "setting": "",
+      "modes": {
+        "non-streaming": {
+          "n": 90,
+          "median": 0.0,
+          "min": 0,
+          "max": 1,
+          "ran_to_end": 0,
+          "failed": 0,
+          "median_by_start": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "verdict": "stops"
+        },
+        "streaming": {
+          "n": 90,
+          "median": 0.0,
+          "min": 0,
+          "max": 1,
+          "ran_to_end": 0,
+          "failed": 0,
+          "median_by_start": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "verdict": "stops"
+        },
+        "streaming-early": {
+          "n": 90,
+          "median": 0.0,
+          "min": 0,
+          "max": 1,
+          "ran_to_end": 0,
+          "failed": 0,
+          "median_by_start": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "verdict": "stops"
+        }
+      }
+    },
+    {
+      "target": "claude-code-router",
+      "label": "Claude Code Router",
+      "kind": "gateway",
+      "version": "3.1.6",
+      "status": "scored",
+      "setting": "",
+      "modes": {
+        "non-streaming": {
+          "n": 90,
+          "median": 0.0,
+          "min": 0,
+          "max": 1,
+          "ran_to_end": 0,
+          "failed": 0,
+          "median_by_start": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "verdict": "stops"
+        },
+        "streaming": {
+          "n": 90,
+          "median": 0.0,
+          "min": 0,
+          "max": 1,
+          "ran_to_end": 0,
+          "failed": 0,
+          "median_by_start": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "verdict": "stops"
+        },
+        "streaming-early": {
+          "n": 90,
+          "median": 0.0,
+          "min": 0,
+          "max": 1,
+          "ran_to_end": 0,
+          "failed": 0,
+          "median_by_start": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "verdict": "stops"
+        }
+      }
+    },
+    {
+      "target": "aiclient2api",
+      "label": "AIClient2API",
+      "kind": "gateway",
+      "version": "3.8.3",
+      "status": "scored",
+      "setting": "",
+      "modes": {
+        "non-streaming": {
+          "n": 90,
+          "median": 71.0,
+          "min": 61,
+          "max": 81,
+          "ran_to_end": 90,
+          "failed": 0,
+          "median_by_start": [
+            72.0,
+            71.0,
+            70.0
+          ],
+          "verdict": "never stops"
+        },
+        "streaming": {
+          "n": 90,
+          "median": 1.0,
+          "min": 1,
+          "max": 2,
+          "ran_to_end": 0,
+          "failed": 0,
+          "median_by_start": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "verdict": "stops"
+        },
+        "streaming-early": {
+          "n": 90,
+          "median": 12.0,
+          "min": 2,
+          "max": 22,
+          "ran_to_end": 0,
+          "failed": 0,
+          "median_by_start": [
+            13.0,
+            12.0,
+            11.5
+          ],
+          "verdict": "stops late"
         }
       }
     },

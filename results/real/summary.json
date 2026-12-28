@@ -5,91 +5,91 @@
       "target": "direct",
       "label": "No gateway",
       "n": 15,
-      "full_reply": 598,
-      "median_after": 45,
-      "min_after": 0,
-      "max_after": 119,
-      "median_busy_s": 0.41
+      "full_reply": 599,
+      "median_after": 48,
+      "min_after": 2,
+      "max_after": 121,
+      "median_busy_s": 0.401
     },
     {
       "target": "relay",
       "label": "Plain TCP relay (control)",
       "n": 15,
-      "full_reply": 598,
-      "median_after": 45,
-      "min_after": 2,
-      "max_after": 91,
-      "median_busy_s": 0.402
+      "full_reply": 599,
+      "median_after": 47,
+      "min_after": 0,
+      "max_after": 94,
+      "median_busy_s": 0.413
     },
     {
       "target": "bifrost",
       "label": "Bifrost",
       "n": 15,
-      "full_reply": 599,
-      "median_after": 66,
-      "min_after": 3,
-      "max_after": 143,
-      "median_busy_s": 0.604
+      "full_reply": 597,
+      "median_after": 47,
+      "min_after": 2,
+      "max_after": 118,
+      "median_busy_s": 0.422
     },
     {
       "target": "agentgateway",
       "label": "agentgateway",
       "n": 15,
-      "full_reply": 599,
-      "median_after": 24,
+      "full_reply": 598,
+      "median_after": 46,
       "min_after": 0,
-      "max_after": 62,
-      "median_busy_s": 0.416
+      "max_after": 115,
+      "median_busy_s": 0.403
     },
     {
       "target": "litellm+fix",
       "label": "LiteLLM with cancel_on_disconnect",
       "n": 15,
-      "full_reply": 599,
-      "median_after": 31,
-      "min_after": 2,
-      "max_after": 73,
-      "median_busy_s": 0.434
+      "full_reply": 598,
+      "median_after": 46,
+      "min_after": 4,
+      "max_after": 94,
+      "median_busy_s": 0.411
     },
     {
       "target": "litellm",
       "label": "LiteLLM",
       "n": 15,
-      "full_reply": 599,
-      "median_after": 473,
-      "min_after": 422,
-      "max_after": 506,
-      "median_busy_s": 7.507
+      "full_reply": 598,
+      "median_after": 458,
+      "min_after": 405,
+      "max_after": 505,
+      "median_busy_s": 6.907
     },
     {
       "target": "kong",
       "label": "Kong (ai-proxy)",
       "n": 15,
-      "full_reply": 599,
-      "median_after": 477,
-      "min_after": 432,
-      "max_after": 516,
-      "median_busy_s": 8.142
+      "full_reply": 598,
+      "median_after": 460,
+      "min_after": 411,
+      "max_after": 492,
+      "median_busy_s": 6.476
     },
     {
       "target": "portkey",
       "label": "Portkey",
       "n": 15,
-      "full_reply": 599,
-      "median_after": 479,
-      "min_after": 448,
-      "max_after": 505,
-      "median_busy_s": 8.066
+      "full_reply": 598,
+      "median_after": 452,
+      "min_after": 413,
+      "max_after": 508,
+      "median_busy_s": 6.639
     },
     {
       "target": "9router",
       "label": "9router",
       "n": 15,
       "full_reply": 599,
-      "median_after": 476,
-      "min_after": 434,
-      "max_after": 511,
-      "median_busy_s": 7.695
+      "median_after": 454,
+      "min_after": 417,
+      "max_after": 508,
+      "median_busy_s": 6.634
     }
   ]
 }

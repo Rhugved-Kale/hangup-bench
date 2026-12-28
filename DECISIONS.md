@@ -93,10 +93,10 @@ Tested only where a setting was found: LiteLLM `cancel_on_disconnect` (documente
 3. OmniRoute is measured one request at a time.
 
 ## 13. The original claim did not hold
-The claim was that *most* self-hosted gateways keep generating after a non-streaming hang-up. With the selection rule applied in full, 6 of 15 do. It is common, and it includes several of the most popular projects, but it is not "most". The page says so.
+The claim was that *most* self-hosted gateways keep generating after a non-streaming hang-up. Applying the selection rule more completely changed the share twice: 5 of 8, then 6 of 15, then 7 of 18. It is common, and it includes several of the most popular projects, but it is not "most". The page gives the count and does not claim more. Another missed gateway could move it again.
 
 ## 14. Changes after a hostile review of the method, made before the final measurement
-The reviewer re-ran everything and got the same non-streaming result (6 of 15), but showed four real problems.
+The reviewer re-ran everything and got the same non-streaming result (6 of the 15 measured then), but showed four real problems.
 
 1. **Verdicts.** A cut-off of 10 tokens put Bifrost (0 to 11, it checks every 0.5 s) on the edge, and gave the same word to a gateway that never stops and one that stops at the next visible token. How late the second kind stops depends only on how long the fake model stays silent. Verdicts now rest on whether the whole reply was written: *never stops*, *sometimes runs on*, *stops late*, *stops*. The non-streaming headline is the same under both schemes.
 2. **Warm and cold were mixed.** Kong's setting leaks on cold starts and not after a warm-up. The main test now warms every path up equally (60 requests), shuffles the order, and spreads runs over 3 container starts. `hangup restarts` tests cold starts only.
@@ -116,3 +116,5 @@ The reviewer re-ran everything and got the same non-streaming result (6 of 15), 
 **Options for the first two.** Loosen the check, drop single runs, or measure the whole path again. **Choice.** Measure the whole path again with `hangup run --targets ... --redo "reason"`. The replaced files stay in `results/attempts/replaced/`, and `env.json` lists every such path and why.
 
 **What would change it.** If agentgateway showed extra tokens again, the first result would be the gateway's own.
+
+One of 20 cold starts of Claude Code Router also failed, because Docker had not listed its port yet. The runner now waits for the port, and all 20 starts were measured again.
