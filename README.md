@@ -133,7 +133,7 @@ People reported parts of this first: LiteLLM [#37140](https://github.com/BerriAI
 [openbenchwork/hangup](https://github.com/openbenchwork/hangup), an unrelated project with the same name, was published
 a few hours before this work began. It asks the same question with the same kind of fake model, for
 LiteLLM, MLflow, Portkey, Bifrost, Envoy, nginx and Traefik, streaming and not, and shows LiteLLM's setting working. Where
-the two overlap (LiteLLM, Portkey, Bifrost) they agree. It also tests chains of proxies and Anthropic-style requests,
+the two overlap (LiteLLM, Portkey, Bifrost) they agree. It also tests chains of proxies and a second request format,
 which this project does not.
 
 [New Runtime](https://newruntime.com/tested/llm-gateway-failures-2026-12/) tested a *streaming* hang-up on LiteLLM,
