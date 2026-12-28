@@ -74,6 +74,8 @@ cd hangup
 uv run hangup quick
 ```
 
+While this repository is private, cloning needs a GitHub account that has been given access to it.
+
 This compares no gateway, one gateway that wastes tokens and one that stops. It takes about two minutes after the image
 downloads and prints `Main effect reproduced`.
 
