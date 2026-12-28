@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HangUp: does your AI gateway tell the model you left?</title>
+<meta name="description" content="Tokens written after the caller hangs up, measured on $scored self-hosted AI gateways.">
+<style>
+:root { --plane:#f9f9f9; --surface:#fff; --ink:#191919; --ink2:#666; --line:#e7e7e7; --base:#c2c2c2; --mark:#257de0; }
+@media (prefers-color-scheme: dark) {
+  :root { --plane:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --line:#303030; --base:#474747; --mark:#338ced; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--plane); color:var(--ink); font:16px/1.55 system-ui, sans-serif; }
+main { max-width: 60rem; margin: 0 auto; padding: 2.5rem 1rem 4rem; }
+h1 { font-size: clamp(1.5rem, 4vw, 2.2rem); line-height:1.2; margin:0 0 .75rem; text-wrap: balance; }
+h2 { font-size:1.2rem; margin:2.75rem 0 .5rem; }
+p { max-width: 44rem; }
+.sub, small, .r { color: var(--ink2); }
+a { color: inherit; text-decoration-color: var(--base); text-underline-offset: 3px; }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:1rem; overflow-x:auto; }
+table { border-collapse: collapse; width:100%; font-variant-numeric: tabular-nums; }
+th, td { text-align:left; padding:.55rem .75rem .55rem 0; border-bottom:1px solid var(--line); vertical-align:middle; }
+thead th { font-weight:600; font-size:.85rem; color:var(--ink2); vertical-align:bottom; }
+tbody th { font-weight:500; min-width: 11rem; }
+tr:last-child > * { border-bottom:0; }
+small { display:block; font-weight:400; }
+.v { display:inline-block; min-width:2.7rem; font-weight:600; }
+.track { display:inline-block; width:6rem; height:.7rem; border-left:1px solid var(--base); vertical-align:middle; }
+.bar { display:block; height:100%; background:var(--mark); border-radius:0 4px 4px 0; }
+td:hover .bar { filter: brightness(1.15); }
+.r { display:block; font-size:.8rem; }
+.lane { display:grid; grid-template-columns: 9rem 1fr 6.5rem; gap:.75rem; align-items:center; margin:.6rem 0; }
+.lane .track { width:100%; height:1rem; }
+.lane .bar { width:0; }
+.lane output { text-align:right; font-variant-numeric: tabular-nums; }
+#left { min-height:1.6em; margin:.5rem 0 0; }
+button { font:inherit; color:inherit; background:none; border:1px solid var(--base); border-radius:6px; padding:.3rem .8rem; cursor:pointer; }
+code, pre { font-family: ui-monospace, monospace; font-size:.88em; }
+pre { overflow-x:auto; background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:.8rem; }
+li { max-width:44rem; margin:.3rem 0; }
+@media (max-width:40rem) { .lane { grid-template-columns: 1fr 6.5rem; } .lane .track { grid-column:1/-1; grid-row:2; } }
+</style>
+</head>
+<body>
+<main>
+<h1>$wastes of $scored self-hosted AI gateways let the model keep writing after you hang up</h1>
+<p>You press Stop. Your app closes the connection. With no gateway, the model stops. Through $wastes of the
+$scored gateways tested, a non-streaming request ran to the end every time: all $tokens tokens, a median of at least
+<strong>$extra</strong> of them after the caller had gone. Nobody reads them, but the model's hardware still did the work.</p>
+
+<div class="card" aria-label="Replay of the measurement">
+  <div class="lane"><span>No gateway</span><span class="track"><span class="bar" id="b0"></span></span><output id="n0"></output></div>
+  <div class="lane"><span>Gateway that wastes</span><span class="track"><span class="bar" id="b1"></span></span><output id="n1"></output></div>
+  <p id="left" class="sub" role="status"></p>
+  <button id="play" type="button">Replay</button>
+</div>
+
+<h2>Extra tokens written after the caller left</h2>
+<p class="sub">Median, then the verdict and the full range. $runs_total runs per cell over $starts container starts. The
+bar shows the median out of $tokens tokens. Default settings.</p>
+<div class="card"><table>
+<thead><tr><th>Path</th><th>Not streaming</th><th>Streaming</th><th>Streaming, left while the model was still thinking</th></tr></thead>
+<tbody>
+$rows
+</tbody></table></div>
+
+<h2>A setting can help</h2>
+<p>Non-streaming requests, before and after one change. LiteLLM offers its setting for this purpose. The other
+two are a generic nginx directive, which neither project recommends for this; test it before relying on it.
+No such setting was found for New API, Portkey, 9router or AIClient2API. A request timeout only caps the waste, and also cuts off callers who stay.</p>
+<div class="card"><table>
+<thead><tr><th>Gateway</th><th>Setting</th><th>Extra tokens before</th><th>After</th><th>Runs that still ran to the end</th><th>Cold starts where one did</th></tr></thead>
+<tbody>
+$fix_rows
+</tbody></table></div>
+<p class="sub">Last column: the main test warms each gateway up first, so paths that stop were also tested cold. $restart_note</p>
+
+<h2>$real_wording</h2>
+<p>The same non-streaming hang-up with llama.cpp's server running Qwen2.5 0.5B in place of the fake model. The engine's
+own counter gives the tokens.</p>
+<div class="card"><table>
+<thead><tr><th>Path</th><th>Tokens after the hang-up, median (range)</th><th>Engine kept busy</th></tr></thead>
+<tbody>
+$real_rows
+</tbody></table></div>
+
+<h2>How it was measured</h2>
+<ul>
+<li>A fake model writes $tokens tokens, one every $ms ms, counts each one, and stops as soon as its caller disconnects.</li>
+<li>The caller leaves after $after to $after_end seconds, at evenly spread moments: by closing the socket, by a
+client timeout, or by cancelling the task, $runs times each. All three look the same on the network, so they check client
+code and are not independent kinds of hang-up.</li>
+<li>Extra tokens = tokens the model wrote after the caller left. A hang-up that came before the request reached the model is not counted as a good result; it is a failed run.</li>
+<li>In the last column the first $silent tokens are hidden from the caller, like a model that is thinking. A gateway that only
+notices when it next writes will "stop late" there, and how late depends on how long the model stays silent.</li>
+<li>Verdicts: <em>never stops</em> means the whole reply was written in more than half the runs, <em>stops late</em> means
+3 or more extra tokens at least once but never the whole reply.</li>
+<li>Each start is warmed up with $warm requests. The order of runs is shuffled. OmniRoute queues requests, so it is
+measured one request at a time.</li>
+<li>Controls: a caller who stays gets all $tokens tokens on every path, and a plain TCP relay in Docker adds none, so Docker is not the cause.</li>
+<li>Gateways were chosen by a rule fixed in advance: open source, mainly a gateway, 5,000+ GitHub stars, stable release in the last 12 months, runs locally with no account.</li>
+<li>Measured on $date. $hardware, $os, Docker $docker, aiohttp $aiohttp, openai $openai.</li>
+</ul>
+
+<h2>Limits</h2>
+<ul>
+<li>This shows what happens <em>if</em> a caller leaves. It does not measure how often callers leave.</li>
+<li>The number of wasted tokens is simply the rest of the reply, so longer replies waste more.</li>
+<li>It applies to engines that stop when the connection closes. Some hosted providers bill the full reply anyway.</li>
+<li>The model is reached over plain HTTP. Over HTTPS, LiteLLM's setting is reported to stop the model only after 30 s
+unless
+<code>DISABLE_AIOHTTP_TRANSPORT=True</code> is set (<a href="https://github.com/BerriAI/litellm/issues/56017">#56017</a>). Not tested here.</li>
+<li>One version of each gateway, one route type, minimal configuration. This is not a ranking of overall quality.</li>
+<li>Finishing the reply can be deliberate, for example to log usage or fill a cache. Bifrost has a setting for it.</li>
+</ul>
+
+<h2>Earlier work</h2>
+<p>LiteLLM's behaviour was reported in <a href="https://github.com/BerriAI/litellm/issues/37140">#37140</a> and
+<a href="https://github.com/BerriAI/litellm/issues/58558">#58558</a>, and Portkey's streaming behaviour in
+<a href="https://github.com/Portkey-AI/gateway/issues/1988">#1988</a>. New API's was reported in <a href="https://github.com/QuantumNous/new-api/issues/8140">#8140</a>, with fixes proposed in
+<a href="https://github.com/QuantumNous/new-api/pull/3469">#3469</a> and <a href="https://github.com/QuantumNous/new-api/pull/8809">#8809</a>, and 9router's in
+<a href="https://github.com/decolua/9router/issues/5188">#5188</a>. APISIX fixed its streaming path in
+<a href="https://github.com/apache/apisix/pull/13254">#13254</a>.
+<a href="https://newruntime.com/tested/llm-gateway-failures-2026-12/">New Runtime</a> tested a streaming hang-up on
+LiteLLM, Bifrost, Portkey and agentgateway, and <a href="https://sorami.com.au/research/llm-tokens-after-cancel/">Sorami</a>
+measured streaming cancels through LiteLLM and Bifrost on real vLLM and SGLang. New here: non-streaming requests,
+leaving before the first visible token, $scored gateways, the settings that fix it, and behaviour after a restart.</p>
+
+<h2>Reproduce it</h2>
+<pre>git clone $repo hangup && cd hangup
+uv run hangup quick     # two small gateways, about two minutes
+uv run hangup run       # everything, about 90 minutes</pre>
+<p class="sub">Needs <a href="https://docs.astral.sh/uv/">uv</a> and Docker. <a href="$repo">Code and raw data</a>.</p>
+</main>
+<script>
+const TOKENS = $tokens, STEP = $ms, LEAVE = $after * 1000, STOPS = LEAVE / STEP;
+const el = id => document.getElementById(id);
+const draw = (i, n) => { el('b' + i).style.width = 100 * n / TOKENS + '%'; el('n' + i).textContent = n + ' tokens'; };
+let timer;
+function play() {
+  clearInterval(timer);
+  const start = performance.now();
+  timer = setInterval(() => {
+    const t = performance.now() - start, n = Math.min(TOKENS, Math.floor(t / STEP));
+    draw(0, Math.min(n, STOPS)); draw(1, n);
+    el('left').textContent = t < LEAVE ? 'The caller is waiting.' : 'The caller has left. ' + Math.max(0, n - STOPS) + ' extra tokens so far.';
+    if (n >= TOKENS) clearInterval(timer);
+  }, 50);
+}
+el('play').onclick = play;
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  draw(0, STOPS); draw(1, TOKENS); el('left').textContent = 'The caller left after $after second.';
+} else play();
+</script>
+</body>
+</html>

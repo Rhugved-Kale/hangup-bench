@@ -1,0 +1,137 @@
+{
+  "env": {
+    "date": "2026-12-28",
+    "hardware": "Apple M3, 8 cores",
+    "os": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.12.14",
+    "docker": "29.10.2",
+    "packages": {
+      "aiohttp": "3.14.5",
+      "openai": "3.76.1"
+    },
+    "tokens": 100,
+    "interval_s": 0.05,
+    "hang_up_window_s": [
+      1.0,
+      2.0
+    ],
+    "silent_tokens": 40,
+    "warm_up_requests": 0,
+    "runs_per_cell": 2,
+    "starts": 20
+  },
+  "paths": {
+    "bifrost": {
+      "target": "bifrost",
+      "label": "Bifrost",
+      "starts": 20,
+      "starts_that_ran_on": 0,
+      "runs": 120,
+      "runs_that_ran_on": 0
+    },
+    "higress": {
+      "target": "higress",
+      "label": "Higress",
+      "starts": 20,
+      "starts_that_ran_on": 0,
+      "runs": 120,
+      "runs_that_ran_on": 0
+    },
+    "agentgateway": {
+      "target": "agentgateway",
+      "label": "agentgateway",
+      "starts": 20,
+      "starts_that_ran_on": 0,
+      "runs": 120,
+      "runs_that_ran_on": 0
+    },
+    "omniroute": {
+      "target": "omniroute",
+      "label": "OmniRoute",
+      "starts": 20,
+      "starts_that_ran_on": 0,
+      "runs": 120,
+      "runs_that_ran_on": 0
+    },
+    "freellmapi": {
+      "target": "freellmapi",
+      "label": "FreeLLMAPI",
+      "starts": 20,
+      "starts_that_ran_on": 0,
+      "runs": 120,
+      "runs_that_ran_on": 0
+    },
+    "cliproxyapi": {
+      "target": "cliproxyapi",
+      "label": "CLIProxyAPI",
+      "starts": 20,
+      "starts_that_ran_on": 0,
+      "runs": 120,
+      "runs_that_ran_on": 0
+    },
+    "magpie": {
+      "target": "magpie",
+      "label": "magpie",
+      "starts": 20,
+      "starts_that_ran_on": 0,
+      "runs": 120,
+      "runs_that_ran_on": 0
+    },
+    "claude-code-router": {
+      "target": "claude-code-router",
+      "label": "Claude Code Router",
+      "starts": 20,
+      "starts_that_ran_on": 0,
+      "runs": 120,
+      "runs_that_ran_on": 0
+    },
+    "gpt-load": {
+      "target": "gpt-load",
+      "label": "GPT-Load",
+      "starts": 20,
+      "starts_that_ran_on": 0,
+      "runs": 120,
+      "runs_that_ran_on": 0
+    },
+    "plano": {
+      "target": "plano",
+      "label": "Plano",
+      "starts": 20,
+      "starts_that_ran_on": 0,
+      "runs": 120,
+      "runs_that_ran_on": 0
+    },
+    "axonhub": {
+      "target": "axonhub",
+      "label": "AxonHub",
+      "starts": 20,
+      "starts_that_ran_on": 0,
+      "runs": 120,
+      "runs_that_ran_on": 0
+    },
+    "litellm+fix": {
+      "target": "litellm+fix",
+      "label": "LiteLLM with cancel_on_disconnect",
+      "starts": 20,
+      "starts_that_ran_on": 0,
+      "runs": 120,
+      "runs_that_ran_on": 0
+    },
+    "kong+fix": {
+      "target": "kong+fix",
+      "label": "Kong with lua_check_client_abort",
+      "starts": 20,
+      "starts_that_ran_on": 16,
+      "runs": 120,
+      "runs_that_ran_on": 22
+    },
+    "apisix+fix": {
+      "target": "apisix+fix",
+      "label": "APISIX with lua_check_client_abort",
+      "starts": 20,
+      "starts_that_ran_on": 0,
+      "runs": 120,
+      "runs_that_ran_on": 0
+    }
+  }
+}
