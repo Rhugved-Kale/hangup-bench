@@ -168,8 +168,9 @@ def render_readme_block(s: dict, real: dict, restarts: dict) -> str:
     f = _facts(s, real)
     lines = [
         f"**{f['wastes']} of {f['scored']} self-hosted AI gateways let the model keep writing "
-        f"after the caller hung up on a non-streaming request.** A test model writes {f['tokens']} tokens per reply. All were "
-        f"written, a median of at least {f['extra']} of them after the caller had gone. "
+        f"after the caller hung up on a non-streaming request.** A test model writes "
+        f"{f['tokens']} tokens per reply. All were written, a median of at least "
+        f"{f['extra']} of them after the caller had gone. "
         f"When streaming, only {f['wastes_streaming']} of {f['scored']} never stopped.",
         "",
         f"The caller leaves after {f['after']} to {f['after_end']} seconds. Tokens written after "
@@ -204,7 +205,8 @@ def render_readme_block(s: dict, real: dict, restarts: dict) -> str:
         )
         + ".",
         "",
-        "*Stops*: at most 2 extra tokens in every run. *Never stops*: the whole reply was written in more than half of the runs. *Stops late*: "
+        "*Stops*: at most 2 extra tokens in every run. "
+        "*Never stops*: the whole reply was written in more than half of the runs. *Stops late*: "
         "never the whole reply, but 3 or more extra tokens at least once. Three paths "
         "were measured again and three were added later; decision 15 says why.",
         "",
