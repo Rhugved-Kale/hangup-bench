@@ -168,7 +168,7 @@ def render_readme_block(s: dict, real: dict, restarts: dict) -> str:
     f = _facts(s, real)
     lines = [
         f"**{f['wastes']} of {f['scored']} self-hosted AI gateways let the model keep writing "
-        f"after the caller hung up on a non-streaming request.** All {f['tokens']} tokens were "
+        f"after the caller hung up on a non-streaming request.** A test model writes {f['tokens']} tokens per reply. All were "
         f"written, a median of at least {f['extra']} of them after the caller had gone. "
         f"When streaming, only {f['wastes_streaming']} of {f['scored']} never stopped.",
         "",
@@ -204,11 +204,11 @@ def render_readme_block(s: dict, real: dict, restarts: dict) -> str:
         )
         + ".",
         "",
-        "*Never stops*: the whole reply was written in more than half of the runs. *Stops late*: "
-        "never the whole reply, but 3 or more extra tokens at least once. agentgateway was "
-        "measured twice, because the test machine stalled in the first run (decision 15).",
+        "*Stops*: at most 2 extra tokens in every run. *Never stops*: the whole reply was written in more than half of the runs. *Stops late*: "
+        "never the whole reply, but 3 or more extra tokens at least once. Three paths "
+        "were measured again and three were added later; decision 15 says why.",
         "",
-        "Five projects that also fit the size rule were left out because they need an external "
+        "Five projects with over 5,000 stars were left out because they need an external "
         "database or Redis. That condition was added later (decision 3), so read the result as "
         f"{f['wastes']} of the {f['scored']} measured, not as a share of all gateways.",
         "",

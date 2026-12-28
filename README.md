@@ -7,7 +7,7 @@ keeps writing an answer nobody will read. It is like a taxi driving on to the ai
 the tokens written after the caller has gone.
 
 <!-- results:start -->
-**7 of 18 self-hosted AI gateways let the model keep writing after the caller hung up on a non-streaming request.** All 100 tokens were written, a median of at least 71 of them after the caller had gone. When streaming, only 1 of 18 never stopped.
+**7 of 18 self-hosted AI gateways let the model keep writing after the caller hung up on a non-streaming request.** A test model writes 100 tokens per reply. All were written, a median of at least 71 of them after the caller had gone. When streaming, only 1 of 18 never stopped.
 
 The caller leaves after 1 to 2 seconds. Tokens written after that: median (min to max).
 
@@ -41,9 +41,9 @@ The caller leaves after 1 to 2 seconds. Tokens written after that: median (min t
 
 The settings: LiteLLM `general_settings.cancel_on_disconnect: true`; Kong `KONG_NGINX_PROXY_LUA_CHECK_CLIENT_ABORT=on`; APISIX `nginx_config.http_server_configuration_snippet: lua_check_client_abort on;`.
 
-*Never stops*: the whole reply was written in more than half of the runs. *Stops late*: never the whole reply, but 3 or more extra tokens at least once. agentgateway was measured twice, because the test machine stalled in the first run (decision 15).
+*Stops*: at most 2 extra tokens in every run. *Never stops*: the whole reply was written in more than half of the runs. *Stops late*: never the whole reply, but 3 or more extra tokens at least once. Three paths were measured again and three were added later; decision 15 says why.
 
-Five projects that also fit the size rule were left out because they need an external database or Redis. That condition was added later (decision 3), so read the result as 7 of the 18 measured, not as a share of all gateways.
+Five projects with over 5,000 stars were left out because they need an external database or Redis. That condition was added later (decision 3), so read the result as 7 of the 18 measured, not as a share of all gateways.
 
 **First requests after a restart:** 20 cold starts each, with 6 non-streaming hang-ups as the first requests. Kong with lua_check_client_abort: 22 of 120 hang-ups ran to the end, in 16 of 20 starts. No reply ran to the end in 20 starts: Bifrost, Higress, agentgateway, OmniRoute, FreeLLMAPI, CLIProxyAPI, magpie, Claude Code Router, GPT-Load, Plano, AxonHub, LiteLLM with cancel_on_disconnect, APISIX with lua_check_client_abort.
 
@@ -84,7 +84,7 @@ downloads and prints `Main effect reproduced`.
 | Command | What it does |
 |---|---|
 | `uv run hangup run` | Measures every path and saves raw results. About 90 minutes and 15 GB of images |
-| `uv run hangup run --targets kong,kong+fix --runs 6` | Measures only some paths, saved in `.work/custom`. 6 runs for each mode and way to leave, so 54 per path. Names are in `hangup/targets.py` |
+| `uv run hangup run --targets kong,kong+fix --runs 6` | Measures only some paths, plus "No gateway", saved in `.work/custom`. 6 runs for each mode and way to leave, so 54 per path. Names are in `hangup/targets.py` |
 | `uv run hangup verify` | Checks controls, run counts, pinned versions, and rebuilds the summary from raw data |
 | `uv run hangup site` | Rebuilds the page and the tables above. Add `--check` to only compare |
 | `uv run hangup real` | Repeats a subset with llama.cpp. Downloads a 0.5 GB model. About 15 minutes |
