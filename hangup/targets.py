@@ -1,7 +1,8 @@
 """The paths a request can take to the model: direct, a plain relay, and each gateway.
 
-Every gateway runs the release its project marks as latest, with default settings. The configuration
-below is the minimum that makes it forward chat requests to the fake model. Images are pinned.
+Every gateway runs the newest release that its project publishes as an image, with default
+settings. The configuration below is the minimum that makes it forward chat requests to the fake
+model. Images are pinned.
 """
 
 import json
@@ -34,6 +35,7 @@ class Target:
     files: dict[str, str] = field(default_factory=dict)  # path in container -> text
     env: dict[str, str] = field(default_factory=dict)
     args: tuple[str, ...] = ()
+    docker_args: tuple[str, ...] = ()
     extra_ports: tuple[int, ...] = ()
     # Called with {container port: base URL} once the container is up; returns the API key to use.
     setup: Callable[[dict[int, str]], Awaitable[str]] | None = None
@@ -285,6 +287,34 @@ model_providers:
   - {{model: openai/fake, base_url: "{UPSTREAM}", access_key: sk-local, default: true}}
 """
 
+_MAGPIE_PROVIDER = {
+    "id": "fake",
+    "name": "Fake",
+    "key": "sk-local",
+    "chat": f"{UPSTREAM}/v1",
+    "models": ["fake"],
+}
+_CCR = {
+    "APIKEY": LOCAL_KEY,
+    "Providers": [
+        {
+            "name": "fake",
+            "api_base_url": f"{UPSTREAM}/v1/chat/completions",
+            "api_key": "sk-local",
+            "models": ["fake"],
+        }
+    ],
+    "Router": {"default": "fake,fake"},
+}
+_AICLIENT = {
+    "REQUIRED_API_KEY": LOCAL_KEY,
+    "SERVER_PORT": 3000,
+    "HOST": "0.0.0.0",
+    "MODEL_PROVIDER": "openai-custom",
+    "OPENAI_API_KEY": "sk-local",
+    "OPENAI_BASE_URL": f"{UPSTREAM}/v1",
+}
+
 DIRECT = Target("direct", "No gateway", "direct")
 RELAY = Target(
     "relay",
@@ -408,7 +438,11 @@ GATEWAYS = [
         image="ghcr.io/tashfeenahmed/freellmapi:v0.16.88@sha256:3a5c67d3bc8f1857b3995ed7de79d49ce6302c29e9394f82db5e96e84939f805",
         port=3001,
         docs="https://github.com/tashfeenahmed/freellmapi",
-        env={"ENCRYPTION_KEY": secrets.token_hex(32), "FREELLMAPI_HOST_BIND": "127.0.0.1"},
+        env={
+            "ENCRYPTION_KEY": secrets.token_hex(32),
+            "FREELLMAPI_HOST_BIND": "127.0.0.1",
+            "PROXY_RATE_LIMIT_RPM": "100000",  # the default of 120 refuses this test's load
+        },
         setup=_freellmapi_setup,
     ),
     Target(
@@ -426,13 +460,53 @@ GATEWAYS = [
         "9router",
         "9router",
         "gateway",
-        version="0.5.35",
-        image="decolua/9router:0.5.35@sha256:3c308fda5b1990cfbe817b4fede56c56a0af09d4e5e7b6556c7759fde496fda3",
+        version="0.6.5",
+        image="decolua/9router:0.6.5@sha256:3bca9fc1dfde6986ec6b018b079c66a49848d2b372d68501c6a9793ee3790bb5",
         port=20128,
         docs="https://github.com/decolua/9router",
         env={"INITIAL_PASSWORD": PASSWORD},
         setup=_node_router_setup,
         model="fake/fake",
+    ),
+    Target(
+        "magpie",
+        "magpie",
+        "gateway",
+        version="0.1.7899",
+        image="ghcr.io/yetone/magpie:0.1.7899@sha256:348678d1241252f8e5aceb435c78fb75faf15a430f518c56c4ecca971866ecb0",
+        port=3425,
+        docs="https://github.com/yetone/magpie",
+        env={"DO_NOT_TRACK": "1"},
+        files={
+            "/config/magpie/providers.json": json.dumps({"providers": [_MAGPIE_PROVIDER]}),
+            "/config/magpie/caller-keys.json": json.dumps(
+                [{"id": "hangup", "name": "hangup", "secret": LOCAL_KEY}]
+            ),
+        },
+        docker_args=("--user", "0"),  # it must write next to the mounted files
+        api_key=LOCAL_KEY,
+    ),
+    Target(
+        "claude-code-router",
+        "Claude Code Router",
+        "gateway",
+        version="3.1.6",
+        image="musistudio/claude-code-router:3.1.6@sha256:ad2a28ae7f7bd4533f24152b95c3afaea3c2a134598edad52a9df786a7e9b67c",
+        port=8080,
+        docs="https://github.com/musistudio/claude-code-router",
+        files={"/data/.claude-code-router/config.json": json.dumps(_CCR)},
+        api_key=LOCAL_KEY,
+    ),
+    Target(
+        "aiclient2api",
+        "AIClient2API",
+        "gateway",
+        version="3.8.3",
+        image="justlikemaki/aiclient-2-api:3.8.3@sha256:12d7c4e73c70c4dae90107fbe6c661d0f372edebe00bcd43b6b37b47a51ca2cb",
+        port=3000,
+        docs="https://github.com/justlovemaki/AIClient2API",
+        files={"/app/configs/config.json": json.dumps(_AICLIENT)},
+        api_key=LOCAL_KEY,
     ),
     Target(
         "gpt-load",

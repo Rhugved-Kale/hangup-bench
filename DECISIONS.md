@@ -3,7 +3,7 @@
 ## 1. Dropped the first idea and switched to HangUp
 **Context.** The first idea was a map of which agent frameworks run a tool call whose arguments were cut off. Its rule, written in advance: switch if a published comparison covering 6 or more frameworks exists.
 
-**Evidence.** [agent-faultbench](https://github.com/simin-yuan/agent-faultbench) (`suites/cutoff`, first published Oct 2026) sends the same cut-off call from a fake server to 7 clients: LangGraph, LangGraph.js, OpenAI Agents SDK, smolagents, Codex CLI, Hermes Agent and NeMo Agent Toolkit. Semantic Kernel is measured in the same repo. Saved in `results/kill-test/first-idea-prior-art.json`.
+**Evidence.** [agent-faultbench](https://github.com/simin-yuan/agent-faultbench) (`suites/cutoff`; its predecessor agent-cutoff-bench dates from 19 Oct 2026) sends the same cut-off call from a fake server to 7 clients: LangGraph, LangGraph.js, OpenAI Agents SDK, smolagents, Codex CLI, Hermes Agent and NeMo Agent Toolkit. Semantic Kernel is measured in the same repo. Saved in `results/kill-test/first-idea-prior-art.json`.
 
 **Options.**
 1. Continue, arguing that CLIs are not frameworks and Python and JS are one. That gives fewer than 6 in the table.
@@ -26,7 +26,7 @@ Neither tests non-streaming requests, so the rule (stop if a published non-strea
 ## 3. Which gateways
 **Rule, fixed before measuring:** open source, primarily an API or AI gateway, 5,000+ GitHub stars, stable release in the last 12 months, not archived, runs on a laptop from a public image without an account.
 
-**First application was incomplete.** It listed only gateways already known and measured 8. A review found 13 more repositories over 5,000 stars. The 7 that run as one container and accept a custom OpenAI-style upstream were added: OmniRoute, FreeLLMAPI, CLIProxyAPI, 9router, GPT-Load, Plano, AxonHub. This lowered the share that wastes tokens from 5 of 8 to 6 of 15.
+**The rule was hard to apply completely.** The first list held only gateways already known (8 measured). One review found 13 more repositories over 5,000 stars, and 7 of them were added. A second review found 3 more, also added: magpie, Claude Code Router, AIClient2API. There is no complete list of AI gateways, so another may still be missing.
 
 **Not measured, and why:**
 
@@ -38,9 +38,13 @@ Neither tests non-streaming requests, so the rule (stop if a published non-strea
 | Traefik, MLflow | An LLM gateway is not the main product |
 | One API | Last stable release in Feb 2025 |
 | TensorZero | Archived |
-| Agent Router (Envoy), any-llm, LLM Gateway, GoModel, Helicone, Olla | Under 5,000 stars |
+| OpenCodex, Experiential | No public image found under the project's name |
+| CoAI | Needs MySQL and Redis |
+| Grok2API | Only for Grok |
+| Helicone | Last release in Aug 2025. Its separate AI gateway has under 5,000 stars |
+| Agent Router (Envoy), any-llm, LLM Gateway, GoModel, Olla | Under 5,000 stars |
 
-New API, GPT-Load and AxonHub mark a release candidate as their latest release, so that is what was measured.
+**Versions.** The newest release published as an image. New API, GPT-Load and AxonHub mark a release candidate as latest, so that was measured. 9router's GitHub releases stop at 0.5.35 (July) while its images reach 0.6.5 (December). 0.5.35 was measured first, then replaced by 0.6.5.
 
 **What would change it.** Each gateway is one entry in `hangup/targets.py`.
 
@@ -59,7 +63,7 @@ A path *wastes* in a mode if its median is 10 or more extra tokens (half a secon
 **Why.** Users often press Stop while nothing has appeared yet. A gateway that only notices a dead caller when it next writes will not notice then. The fake model writes 40 hidden tokens first, like a model that is thinking.
 
 ## 8. Settings tested as fixes
-Tested only where a setting was found: LiteLLM `cancel_on_disconnect` (documented for this purpose), and nginx's `lua_check_client_abort` on Kong and APISIX (generic nginx directive, added through each project's documented injection mechanism, not a setting either project recommends for this). No setting was found for New API or Portkey.
+Tested only where a setting was found: LiteLLM `cancel_on_disconnect` (documented for this purpose), and nginx's `lua_check_client_abort` on Kong and APISIX (generic nginx directive, added through each project's documented injection mechanism, not a setting either project recommends for this). No setting was found for New API, Portkey or 9router. The page lists any other path that never stops.
 
 ## 9. Fresh restarts are measured separately
 **Why.** In a trial, Kong with `lua_check_client_abort` ran one hang-up to the end, yet the later 270-run measurement had none. All three modes there come from one container start. Six more starts showed the leak twice, always among the first requests.
@@ -100,3 +104,15 @@ The reviewer re-ran everything and got the same non-streaming result (6 of 15), 
 4. **`verify` accepted false data.** Every token time is now saved and the main number is recomputed from them. Paths, versions, images and settings must match `targets.py`, and both controls must stop at once.
 
 **Best argument against.** Changing verdicts late can look like steering. The raw data, the old rule (decision 6) and the reason are all here, so a reader can apply the old rule.
+
+## 15. Paths measured again or added after the final full run
+`hangup verify` rejected two paths, and a review led to four more.
+
+- **FreeLLMAPI:** 99 of 270 runs were refused by its default limit of 120 requests a minute. The documented `PROXY_RATE_LIMIT_RPM` was raised.
+- **agentgateway:** in one run the test's own caller left 139 ms late (limit 100 ms), and two runs near it show 4 extra tokens. That points to a short stall on the test machine.
+- **9router:** 0.6.5 replaced 0.5.35 (see decision 3).
+- **magpie, Claude Code Router, AIClient2API:** added (see decision 3).
+
+**Options for the first two.** Loosen the check, drop single runs, or measure the whole path again. **Choice.** Measure the whole path again with `hangup run --targets ... --redo "reason"`. The replaced files stay in `results/attempts/replaced/`, and `env.json` lists every such path and why.
+
+**What would change it.** If agentgateway showed extra tokens again, the first result would be the gateway's own.

@@ -95,7 +95,7 @@ async def running(target: Target, work: Path):
         file.write_text(text)
         file.chmod(0o644)
         args += ["-v", f"{file}:{inside}"]
-    async with container(name, *args, target.image, *target.args):
+    async with container(name, *args, *target.docker_args, target.image, *target.args):
         urls = {p: "http://" + docker("port", name, str(p)).splitlines()[0] for p in ports}
         key = await _set_up(target, urls, name)
         ep = Endpoint(urls[target.port] + target.path, target.model, key, target.headers)

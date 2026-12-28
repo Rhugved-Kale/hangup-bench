@@ -109,7 +109,8 @@ measured one request at a time.</li>
 <li>The number of wasted tokens is simply the rest of the reply, so longer replies waste more.</li>
 <li>It applies to engines that stop when the connection closes. Some hosted providers bill the full reply anyway.</li>
 <li>The model is reached over plain HTTP. Over HTTPS, LiteLLM's setting is reported to stop the model only after 30 s
-(<a href="https://github.com/BerriAI/litellm/issues/56017">#56017</a>). That was not tested here.</li>
+unless
+<code>DISABLE_AIOHTTP_TRANSPORT=True</code> is set (<a href="https://github.com/BerriAI/litellm/issues/56017">#56017</a>). Not tested here.</li>
 <li>One version of each gateway, one route type, minimal configuration. This is not a ranking of overall quality.</li>
 <li>Finishing the reply can be deliberate, for example to log usage or fill a cache. Bifrost has a setting for it.</li>
 </ul>
@@ -118,7 +119,8 @@ measured one request at a time.</li>
 <p>LiteLLM's behaviour was reported in <a href="https://github.com/BerriAI/litellm/issues/37140">#37140</a> and
 <a href="https://github.com/BerriAI/litellm/issues/58558">#58558</a>, and Portkey's streaming behaviour in
 <a href="https://github.com/Portkey-AI/gateway/issues/1988">#1988</a>. New API's was reported in <a href="https://github.com/QuantumNous/new-api/issues/8140">#8140</a>, with fixes proposed in
-<a href="https://github.com/QuantumNous/new-api/pull/3469">#3469</a> and <a href="https://github.com/QuantumNous/new-api/pull/8809">#8809</a>. APISIX fixed its streaming path in
+<a href="https://github.com/QuantumNous/new-api/pull/3469">#3469</a> and <a href="https://github.com/QuantumNous/new-api/pull/8809">#8809</a>, and 9router's in
+<a href="https://github.com/decolua/9router/issues/5188">#5188</a>. APISIX fixed its streaming path in
 <a href="https://github.com/apache/apisix/pull/13254">#13254</a>.
 <a href="https://newruntime.com/tested/llm-gateway-failures-2026-12/">New Runtime</a> tested a streaming hang-up on
 LiteLLM, Bifrost, Portkey and agentgateway, and <a href="https://sorami.com.au/research/llm-tokens-after-cancel/">Sorami</a>

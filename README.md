@@ -59,8 +59,9 @@ caller (leaves after 1 to 2 s)  ->  gateway in Docker  ->  fake model (counts to
 - It shows what happens *if* a caller leaves, not how often that happens.
 - The waste is simply the rest of the reply. Longer replies waste more.
 - It matters for engines that stop when the connection closes. Some hosted providers bill the full reply anyway.
-- The model is reached over plain HTTP. Over HTTPS, LiteLLM's setting is reported to stop the model only after 30 s
-  ([#56017](https://github.com/BerriAI/litellm/issues/56017)). That was not tested here.
+- The model is reached over plain HTTP. Over HTTPS, LiteLLM's setting is reported to stop the model only after 30 s,
+  unless `DISABLE_AIOHTTP_TRANSPORT=True` is set ([#56017](https://github.com/BerriAI/litellm/issues/56017)). Not tested
+  here.
 - One version of each gateway, minimal configuration, one chat route. This is not a ranking of overall quality.
 - Finishing the reply can be deliberate, for example to log usage or fill a cache.
 
@@ -69,8 +70,10 @@ caller (leaves after 1 to 2 s)  ->  gateway in Docker  ->  fake model (counts to
 People reported parts of this first: LiteLLM [#37140](https://github.com/BerriAI/litellm/issues/37140) and
 [#58558](https://github.com/BerriAI/litellm/issues/58558), Portkey streaming
 [#1988](https://github.com/Portkey-AI/gateway/issues/1988), New API
-[#8140](https://github.com/QuantumNous/new-api/issues/8140) with a proposed fix in
-[#3469](https://github.com/QuantumNous/new-api/pull/3469), and APISIX streaming, fixed in
+[#8140](https://github.com/QuantumNous/new-api/issues/8140) with proposed fixes in
+[#3469](https://github.com/QuantumNous/new-api/pull/3469) and
+[#8809](https://github.com/QuantumNous/new-api/pull/8809), 9router
+[#5188](https://github.com/decolua/9router/issues/5188), and APISIX streaming, fixed in
 [#13254](https://github.com/apache/apisix/pull/13254).
 [New Runtime](https://newruntime.com/tested/llm-gateway-failures-2026-12/) tested a *streaming* hang-up on LiteLLM,
 Bifrost, Portkey and agentgateway, and [Sorami](https://sorami.com.au/research/llm-tokens-after-cancel/) measured

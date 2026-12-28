@@ -23,6 +23,8 @@ PATHS = (
     "omniroute",
     "freellmapi",
     "cliproxyapi",
+    "magpie",
+    "claude-code-router",
     "gpt-load",
     "plano",
     "axonhub",
@@ -32,9 +34,9 @@ PATHS = (
 )
 
 
-async def _run() -> None:
+async def _run(names) -> None:
     async with fake_model() as model:
-        for name in PATHS:
+        for name in names:
             starts = []
             for _ in range(STARTS):
                 work = OUT / ".work"
@@ -63,10 +65,10 @@ def summarise() -> dict:
     return {"env": json.loads((OUT / "env.json").read_text()), "paths": paths}
 
 
-def run() -> int:
+def run(names=PATHS) -> int:
     docker("version")
     OUT.mkdir(parents=True, exist_ok=True)
-    asyncio.run(_run())
+    asyncio.run(_run(names))
     shutil.rmtree(OUT / ".work", ignore_errors=True)
     env = environment(RUNS) | {"starts": STARTS, "warm_up_requests": 0}
     (OUT / "env.json").write_text(json.dumps(env, indent=2) + "\n")

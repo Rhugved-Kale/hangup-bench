@@ -14,6 +14,7 @@ from hangup.verify import problems
 
 MAIN = Path("results/main")
 CUSTOM = Path(".work/custom")
+OLD = Path("results/attempts/replaced")
 KILL = Path("results/kill-test")
 QUICK = ("direct", "portkey", "agentgateway")  # one that wastes, one that stops, small images
 
@@ -38,11 +39,37 @@ def _measure(targets, modes, runs: int, out: Path, starts: int = 1) -> dict:
     return summary
 
 
+def _redo(names: list[str], note: str) -> int:
+    """Measure paths again, or for the first time, into the saved full run. Old files are kept."""
+    env, _ = load(MAIN)
+    asyncio.run(
+        run_all([ALL[n] for n in names], list(MODES), env["runs_per_cell"], CUSTOM, env["starts"])
+    )
+    date = load(CUSTOM)[0]["date"]
+    OLD.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        if (MAIN / f"{name}.json").exists():
+            taken = len(list(OLD.glob(f"{name}-*.json")))
+            (MAIN / f"{name}.json").rename(OLD / f"{name}-{taken + 1}.json")
+        (CUSTOM / f"{name}.json").rename(MAIN / f"{name}.json")
+        again = {"path": name, "date": date, "why": note}
+        env.setdefault("measured_again", []).append(again)
+    env["targets"] = [n for n in ALL if n in {*env["targets"], *names}]
+    (MAIN / "env.json").write_text(json.dumps(env, indent=2) + "\n")
+    (MAIN / "summary.json").write_text(dump(summarise(*load(MAIN))))
+    return cmd_verify(argparse.Namespace(out=MAIN, min_runs=30))
+
+
 def cmd_run(args) -> int:
     names = args.targets.split(",") if args.targets else list(ALL)
     if unknown := [n for n in names if n not in ALL]:
         print(f"unknown targets: {', '.join(unknown)}\nknown: {', '.join(ALL)}")
         return 2
+    if args.redo and not args.targets:
+        print("--redo needs --targets")
+        return 2
+    if args.redo:
+        return _redo(names, args.redo)
     if "direct" not in names:
         names.insert(0, "direct")
     out = args.out or (
@@ -103,7 +130,9 @@ def cmd_real(args) -> int:
 
 
 def cmd_restarts(args) -> int:
-    return restarts.check() if args.check else restarts.run()
+    if args.check:
+        return restarts.check()
+    return restarts.run(args.targets.split(",") if args.targets else restarts.PATHS)
 
 
 def main() -> None:
@@ -119,6 +148,7 @@ def main() -> None:
     p.add_argument("--targets", help="comma-separated names, default all")
     p.add_argument("--runs", type=int, default=30, help="runs per mode and exit (default 30)")
     p.add_argument("--starts", type=int, default=3, help="container starts to spread them over")
+    p.add_argument("--redo", metavar="WHY", help="measure --targets of the saved full run again")
     p.add_argument("--out", type=Path, help=f"default {MAIN}, or {CUSTOM} with --targets")
     p = add("quick", cmd_quick, "reproduce the main effect with two small gateways")
     p.add_argument("--out", type=Path, default=Path(".work/quick"))
@@ -131,7 +161,9 @@ def main() -> None:
         ("real", cmd_real, "repeat a subset against a real llama.cpp server"),
         ("restarts", cmd_restarts, "measure paths that stop across many fresh starts"),
     ):
-        add(name, fn, text).add_argument("--check", action="store_true", help="only check files")
+        p = add(name, fn, text)
+        p.add_argument("--check", action="store_true", help="only check files")
+    p.add_argument("--targets", help="restarts: only these paths, comma separated")
     args = parser.parse_args()
     try:
         sys.exit(args.fn(args))
