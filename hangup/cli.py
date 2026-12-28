@@ -120,7 +120,7 @@ def cmd_kill_test(args) -> int:
     print(f"first small trial: {share} gateways never stopped (need 2 of 5 or more)")
     print(f"widest published non-streaming comparison: {covered} AI gateways (must be under 5)")
     proxies = max(len(s.get("general_proxies_non_streaming", [])) for s in art["sources"])
-    print(f"it also covers {proxies} general proxies; counting those would mean stop (decision 17)")
+    print(f"it also covers {proxies} general proxies; counting them means stop, see DECISIONS.md")
     print("continue" if go else "switch")
     return 0 if go else 1
 

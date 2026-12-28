@@ -5,6 +5,7 @@ from html import escape
 from pathlib import Path
 from string import Template
 
+from hangup.real import WASTERS
 from hangup.targets import ALL
 
 MAIN = Path("results/main/summary.json")
@@ -190,35 +191,40 @@ def render_readme_block(s: dict, real: dict, restarts: dict) -> str:
         lines.append(f"| {p['label']} | {p['version']} | " + " | ".join(cells) + " |")
     lines += [
         "",
-        f"{f['runs_total']} runs per cell over {f['starts']} container starts, after a warm-up. "
-        f"{f['date']}, "
-        f"{f['hardware']}, Docker {f['docker']}. Minimal configuration with default "
-        "settings, except: rows named *with ...* change one setting, FreeLLMAPI's request limit "
-        "was raised, Bifrost's key check was off, and up to 10 requests ran at "
-        "once, except on OmniRoute, which queues and got one at a time.",
+        "| Verdict | Meaning |",
+        "|---|---|",
+        "| never stops | the whole reply was written in more than half of the runs |",
+        "| stops late | never the whole reply, but 3 or more extra tokens at least once |",
+        "| stops | at most 2 extra tokens in every run |",
         "",
-        "The settings: "
-        + "; ".join(
-            f"{p['label'].split(' with ')[0]} `{p['setting']}`"
+        "The last rows each change one setting:",
+        "",
+        *(
+            f"- {p['label'].split(' with ')[0]}: `{p['setting']}`"
             for p in s["paths"]
             if p["kind"] == "fix"
-        )
-        + ".",
+        ),
         "",
-        "*Stops*: at most 2 extra tokens in every run. "
-        "*Never stops*: the whole reply was written in more than half of the runs. *Stops late*: "
-        "never the whole reply, but 3 or more extra tokens at least once. Three paths "
-        "were measured again and three were added later; decision 15 says why.",
+        f"Each cell is {f['runs_total']} runs over {f['starts']} container starts, after a "
+        f"warm-up, measured on {f['date']} ({f['hardware']}, Docker {f['docker']}). "
+        "Settings are the defaults, except that FreeLLMAPI's request limit was raised and "
+        "Bifrost's key check was off. Up to 10 requests ran at once. "
+        "OmniRoute queues them, so it got one at a time.",
         "",
-        "Five projects with over 5,000 stars were left out because they need an external "
-        "database or Redis. That condition was added later (decision 3), so read the result as "
-        f"{f['wastes']} of the {f['scored']} measured, not as a share of all gateways.",
+        "Five projects with over 5,000 stars were left out because they need an external database "
+        f"or Redis, so this is {f['wastes']} of the {f['scored']} measured and not a share of all "
+        "gateways. [DECISIONS.md](DECISIONS.md#which-gateways) lists them.",
         "",
-        f"**First requests after a restart:** {_restart_note(restarts)}",
+        "### First requests after a restart",
         "",
-        f"**{f['real_wording']}** for 4 of the {f['wastes']} (llama.cpp, Qwen2.5 0.5B, not "
-        "streaming). llama.cpp itself looks for a closed connection about once a second, so even "
-        "with no gateway it writes some tokens after the hang-up:",
+        f"{_restart_note(restarts)}",
+        "",
+        f"### {f['real_wording']}",
+        "",
+        f"{len(WASTERS)} of the {f['wastes']} gateways that never stop were also tested with "
+        "llama.cpp and Qwen2.5 0.5B, without streaming. llama.cpp itself "
+        "looks for a closed connection about once a second, so even with no gateway it writes "
+        "some tokens after the hang-up:",
         "",
         "| Path | Median (min to max) |",
         "|---|---|",

@@ -47,7 +47,7 @@ li { max-width:44rem; margin:.3rem 0; }
 <h1>On non-streaming requests, 7 of 18 self-hosted AI gateways let the model keep writing after you hang up</h1>
 <p>A caller gives up and closes the connection. With no gateway, the model stops. Through 7 of the
 18 gateways tested, a non-streaming request to a test model ran to the end every time: all 100 tokens, a median of at least
-<strong>71</strong> of them after the caller had gone. Nobody reads them, but the model's hardware still did the work.
+<strong>71</strong> of them after the caller had gone. Nobody reads those tokens, but the hardware still has to produce them.
 When streaming, only 1 of 18 never stopped.</p>
 
 <div class="card" aria-label="Replay of the measurement">
@@ -122,9 +122,8 @@ about once a second, so it writes some tokens after a hang-up even with no gatew
 <ul>
 <li>A fake model writes 100 tokens, one every 50 ms, counts each one, and stops as soon as its caller disconnects.</li>
 <li>The caller leaves after 1 to 2 seconds, at evenly spread moments: by closing the socket, by a
-client timeout, or by cancelling the task, 30 times each. All three look the same on the network, so they check client
-code and are not independent kinds of hang-up.</li>
-<li>Extra tokens = tokens the model wrote after the caller left. A hang-up that came before the request reached the model is not counted as a good result; it is a failed run.</li>
+client timeout, or by cancelling the task, 30 times each. All three look the same on the network.</li>
+<li>Extra tokens = tokens the model wrote after the caller left. A hang-up that came before the request reached the model is a failed run.</li>
 <li>In the last column the first 40 tokens are hidden from the caller, like a model that is thinking. A gateway that only
 notices when it next writes will "stop late" there, and how late depends on how long the model stays silent.</li>
 <li>Verdicts: <em>never stops</em> means the whole reply was written in more than half the runs, <em>stops late</em> means
@@ -149,7 +148,7 @@ unless
 <li>Finishing the reply can be deliberate, for example to log usage or fill a cache. Bifrost has a setting for it.</li>
 </ul>
 
-<h2>Earlier work</h2>
+<h2>Related work</h2>
 <p>LiteLLM's behaviour was reported in <a href="https://github.com/BerriAI/litellm/issues/37140">#37140</a> and
 <a href="https://github.com/BerriAI/litellm/issues/58558">#58558</a>, and Portkey's streaming behaviour in
 <a href="https://github.com/Portkey-AI/gateway/issues/1988">#1988</a>. New API's was reported in <a href="https://github.com/QuantumNous/new-api/issues/8140">#8140</a>, with fixes proposed in
@@ -159,8 +158,8 @@ unless
 <a href="https://newruntime.com/tested/llm-gateway-failures-2026-12/">New Runtime</a> tested a streaming hang-up on
 LiteLLM, Bifrost, Portkey and agentgateway, and <a href="https://sorami.com.au/research/llm-tokens-after-cancel/">Sorami</a>
 measured streaming cancels through LiteLLM and Bifrost on real vLLM and SGLang. </p>
-<p><a href="https://github.com/openbenchwork/hangup">openbenchwork/hangup</a>, an unrelated project with a similar name, was
-published a few hours before this work began. It asks the same question for LiteLLM, MLflow, Portkey, Bifrost, Envoy, nginx and
+<p><a href="https://github.com/openbenchwork/hangup">openbenchwork/hangup</a>, a separate project with a similar name, was
+published a few hours before this one was started. It asks the same question for LiteLLM, MLflow, Portkey, Bifrost, Envoy, nginx and
 Traefik, streaming and not. Where the two overlap they agree. What this project adds: 15 more gateways, the nginx
 setting on Kong and APISIX, leaving before the first visible token, cold starts, and one non-streaming
 comparison of several gateways on llama.cpp.</p>
